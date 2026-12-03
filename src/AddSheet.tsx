@@ -1,9 +1,8 @@
 import { AnimatePresence, motion } from 'motion/react'
 import { useState } from 'react'
 import { draftFromText } from './detect'
-import { IconCamera, IconClipboard, IconUpload } from './icons'
 import { hostname, KIND } from './kinds'
-import { fieldBox, primaryButton, Sheet, sheetRow } from './Sheet'
+import { fieldBox, primaryButton, Sheet } from './Sheet'
 import type { Draft } from './types'
 
 function Preview({ draft }: { draft: Draft }) {
@@ -42,17 +41,14 @@ interface Props {
   onClose: () => void
   boardName: string
   onSave: (draft: Draft) => void
-  onPaste: () => void
-  onUpload: () => void
-  onCamera: () => void
 }
 
-export function AddSheet({ open, onClose, boardName, onSave, onPaste, onUpload, onCamera }: Props) {
+export function AddSheet({ open, onClose, boardName, onSave }: Props) {
   const [note, setNote] = useState('')
   const draft = draftFromText(note)
   const mono = draft?.kind === 'color' || draft?.kind === 'code'
   return (
-    <Sheet open={open} onClose={onClose} title="Añadir" aside={`a ${boardName}`}>
+    <Sheet open={open} onClose={onClose} title="Escribir" aside={`a ${boardName}`}>
       <form
         onSubmit={(e) => {
           e.preventDefault()
@@ -61,11 +57,12 @@ export function AddSheet({ open, onClose, boardName, onSave, onPaste, onUpload, 
           setNote('')
         }}
       >
-        <label htmlFor="idea" className="mb-2 block text-[13px] text-muted">Escribe o pega cualquier cosa</label>
+        <label htmlFor="idea" className="mb-2 block text-[13px] text-muted">Una nota, un color, un enlace o código</label>
         <div className={`${fieldBox} focus-within:ring-2 focus-within:ring-accent/70`}>
           <textarea
             id="idea"
             rows={2}
+            autoFocus
             value={note}
             onChange={(e) => setNote(e.target.value)}
             placeholder="Una idea, #C9B8FF, https://…"
@@ -88,17 +85,6 @@ export function AddSheet({ open, onClose, boardName, onSave, onPaste, onUpload, 
         </div>
         <button type="submit" disabled={!draft} className={`${primaryButton} mt-3`}>Guardar</button>
       </form>
-      <div className="mt-5 flex flex-col gap-2">
-        <button className={sheetRow} onClick={onPaste}>
-          <span className="text-accent"><IconClipboard /></span>Pegar del portapapeles
-        </button>
-        <button className={sheetRow} onClick={onUpload}>
-          <span className="text-accent"><IconUpload /></span>Subir desde galería o archivos
-        </button>
-        <button className={`${sheetRow} touch-only`} onClick={onCamera}>
-          <span className="text-accent"><IconCamera /></span>Tomar foto
-        </button>
-      </div>
     </Sheet>
   )
 }

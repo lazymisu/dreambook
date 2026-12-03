@@ -41,15 +41,15 @@ function Backdrop({ items }: { items: Item[] }) {
   )
 }
 
-function Chips({ kinds, filter, onFilter, id }: { kinds: ItemKind[]; filter: Filter; onFilter: (f: Filter) => void; id: string }) {
+function Chips({ kinds, filter, onFilter, id, floating = false }: { kinds: ItemKind[]; filter: Filter; onFilter: (f: Filter) => void; id: string; floating?: boolean }) {
   return (
-    <nav aria-label="Filtrar por tipo" className="no-scrollbar -mx-5 flex gap-1.5 overflow-x-auto px-5">
+    <nav aria-label="Filtrar por tipo" className={`no-scrollbar flex gap-1 overflow-x-auto ${floating ? '' : '-mx-5 px-5'}`}>
       {(['all', ...kinds] as const).map((k) => (
         <button
           key={k}
           aria-pressed={filter === k}
           onClick={() => onFilter(k)}
-          className={`press relative flex-none rounded-full border-0 px-3.5 py-2 text-[13px] backdrop-blur-md ${filter === k ? 'font-semibold text-bg' : 'bg-fg/10 text-fg'}`}
+          className={`press relative flex-none rounded-full border-0 px-3.5 py-2 text-[13px] ${floating ? '' : 'backdrop-blur-md'} ${filter === k ? 'font-semibold text-bg' : floating ? 'bg-transparent text-fg' : 'bg-fg/10 text-fg'}`}
         >
           {filter === k && <motion.span layoutId={`chip-${id}`} className="absolute inset-0 rounded-full bg-fg" transition={{ type: 'spring', duration: 0.3, bounce: 0.15 }} />}
           <span className="relative">{k === 'all' ? 'Todo' : KIND[k].many}</span>
@@ -107,42 +107,46 @@ export function BoardHeader({ name, items, filter, onFilter, onOptions }: Props)
         </div>
       </header>
 
-      <div className="fixed inset-x-0 top-0 z-20">
+      <div className="pointer-events-none fixed inset-x-0 top-0 z-20">
+        {/* Degradado suave detrás de los controles flotantes, como en iOS. */}
         <motion.div
-          className="glass absolute inset-0 rounded-none border-x-0 border-t-0 shadow-none"
+          className="absolute inset-x-0 top-0 h-[150px] bg-gradient-to-b from-bg/85 via-bg/40 to-transparent"
           initial={false}
           animate={{ opacity: compact ? 1 : 0 }}
-          transition={{ duration: 0.18 }}
+          transition={{ duration: 0.2 }}
+          aria-hidden
         />
-        <div className="relative mx-auto max-w-6xl px-3.5 pb-3 pt-[max(14px,env(safe-area-inset-top))]">
-          <div className="flex items-center gap-2.5">
-            <a href="#" aria-label="Volver a los tableros" className={iconButton}>
+        <div className="relative mx-auto max-w-6xl px-3 pt-[max(12px,env(safe-area-inset-top))]">
+          <div className="flex items-center gap-2">
+            <a href="#" aria-label="Volver a los tableros" className={`${iconButton} pointer-events-auto`}>
               <IconBack size={18} />
             </a>
-            <motion.div
-              className="min-w-0 flex-1 text-center"
-              initial={false}
-              animate={{ opacity: compact ? 1 : 0, y: compact ? 0 : 6 }}
-              transition={{ duration: 0.2, ease }}
-              aria-hidden={!compact}
-            >
-              <div className="truncate text-base font-semibold tracking-[-0.01em]">{name}</div>
-            </motion.div>
-            <button aria-label="Opciones del tablero" className={iconButton} onClick={onOptions}>
+            <div className="flex min-w-0 flex-1 justify-center">
+              <motion.div
+                className="glass min-w-0 max-w-full rounded-full px-4 py-[11px]"
+                initial={false}
+                animate={{ opacity: compact ? 1 : 0, scale: compact ? 1 : 0.9, y: compact ? 0 : -6 }}
+                transition={{ type: 'spring', duration: 0.3, bounce: 0.15 }}
+                aria-hidden={!compact}
+              >
+                <div className="truncate text-[15px] font-semibold leading-tight tracking-[-0.01em]">{name}</div>
+              </motion.div>
+            </div>
+            <button aria-label="Opciones del tablero" className={`${iconButton} pointer-events-auto`} onClick={onOptions}>
               <IconMore size={18} />
             </button>
           </div>
           <AnimatePresence initial={false}>
             {compact && kinds.length > 1 && (
               <motion.div
-                className="overflow-hidden"
-                initial={{ height: 0, opacity: 0 }}
-                animate={{ height: 'auto', opacity: 1 }}
-                exit={{ height: 0, opacity: 0 }}
-                transition={{ duration: 0.2, ease }}
+                className="pointer-events-auto mt-2 flex justify-center"
+                initial={{ opacity: 0, y: -8, scale: 0.96 }}
+                animate={{ opacity: 1, y: 0, scale: 1 }}
+                exit={{ opacity: 0, y: -8, scale: 0.96, transition: { duration: 0.12 } }}
+                transition={{ type: 'spring', duration: 0.3, bounce: 0.15 }}
               >
-                <div className="px-1.5 pt-3">
-                  <Chips kinds={kinds} filter={filter} onFilter={onFilter} id="bar" />
+                <div className="glass max-w-full rounded-full p-1">
+                  <Chips kinds={kinds} filter={filter} onFilter={onFilter} id="bar" floating />
                 </div>
               </motion.div>
             )}

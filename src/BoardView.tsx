@@ -1,5 +1,6 @@
 import { animate, AnimatePresence, motion, useMotionValue } from 'motion/react'
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react'
+import { AddFan, type FanAction } from './AddFan'
 import { AddSheet } from './AddSheet'
 import { canCopy, canShare, copyItem, shareItem } from './actions'
 import { draftsFromClipboard, draftsFromTransfer } from './capture'
@@ -8,6 +9,7 @@ import { draftFromBlob, draftFromText } from './detect'
 import { BoardHeader } from './BoardHeader'
 import { Detail } from './Detail'
 import { IconClipboard, IconCopy, IconExpand, IconMove, IconPencil, IconPlus, IconShare, IconTrash } from './icons'
+import { Halo, haloLayout, type HaloAction, type HaloState } from './Halo'
 import { ItemCard } from './ItemCard'
 import { fetchPreview } from './linkPreview'
 import { KIND, KIND_ORDER, plural } from './kinds'
@@ -32,6 +34,8 @@ interface Press {
   dragging: boolean
   over?: string
   movedAt: number
+  mode?: 'select' | 'drag'
+  armTimer?: number
 }
 
 /** Lleva `a` al lugar de `b` y corre el resto, como al ordenar apps en el iPhone. */
@@ -61,7 +65,15 @@ export function BoardView({ boardId, itemId }: { boardId: string; itemId?: strin
   const [name, setName] = useState('')
   const [editing, setEditing] = useState<Item>()
   const [editText, setEditText] = useState('')
-  const [menuFor, setMenuFor] = useState<{ item: Item; rect: DOMRect }>()
+  const [menuFor, setMenuFor] = useState<HaloState>()
+  const [hot, setHot] = useState<string>()
+  const [fan, setFan] = useState(false)
+  const [armed, setArmed] = useState<string>()
+  const menuRef = useRef<HaloState>(undefined)
+  const hotRef = useRef<string>(undefined)
+  menuRef.current = menuFor
+  hotRef.current = hot
+  const colorInput = useRef<HTMLInputElement>(null)
   const [dragId, setDragId] = useState<string>()
   const [order, setOrder] = useState<string[]>()
   const press = useRef<Press>(undefined)
@@ -120,9 +132,19 @@ export function BoardView({ boardId, itemId }: { boardId: string; itemId?: strin
 
   const openItem = items?.find((i) => i.id === itemId)
   useEffect(() => {
-    if (panel || menuFor) hide()
-  }, [panel, menuFor, hide])
-  const overlay = !!panel || !!openItem || !!menuFor
+    if (panel || menuFor || fan) hide()
+  }, [panel, menuFor, fan, hide])
+  const overlay = !!panel || !!openItem || !!menuFor || fan
+  useEffect(() => {
+    if (!menuFor && !fan) return
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return
+      setMenuFor(undefined)
+      setFan(false)
+    }
+    addEventListener('keydown', onKey)
+    return () => removeEventListener('keydown', onKey)
+  }, [menuFor, fan])
 
   const save = useCallback(
     async (drafts: Draft[]) => {
@@ -240,6 +262,18 @@ export function BoardView({ boardId, itemId }: { boardId: string; itemId?: strin
     press.current = undefined
     if (!p) return
     window.clearTimeout(p.timer)
+    window.clearTimeout(p.armTimer)
+    setArmed(undefined)
+    if (p.mode === 'select') {
+      const action = menuRef.current?.actions.find((a) => a.key === hotRef.current)
+      setHot(undefined)
+      if (action) {
+        setMenuFor(undefined)
+        suppressClick.current = false
+        action.run()
+      }
+      return
+    }
     if (!p.dragging) return
     const final = visible
     await Promise.all([
@@ -266,12 +300,35 @@ export function BoardView({ boardId, itemId }: { boardId: string; itemId?: strin
         }
         return
       }
-      if (!p.dragging) {
-        if (dist < 10) return
+      // Moverse con el halo abierto elige una acción; seguir quieto un momento más habilita el arrastre.
+      if (!p.mode) {
+        if (dist < 12) return
+        window.clearTimeout(p.armTimer)
+        p.mode = 'select'
+      }
+      if (p.mode === 'drag' && !p.dragging) {
+        if (dist < 6) return
         p.dragging = true
-        setMenuFor(undefined)
+        setArmed(undefined)
         setDragId(p.id)
         setOrder(filtered.map((i) => i.id))
+      }
+      if (p.mode === 'select') {
+        const m = menuRef.current
+        let best: string | undefined
+        let bestD = 46
+        m?.points.forEach((pt, i) => {
+          const d = Math.hypot(pt.x - p.x, pt.y - p.y)
+          if (d < bestD) {
+            bestD = d
+            best = m.actions[i].key
+          }
+        })
+        if (best !== hotRef.current) {
+          if (best) navigator.vibrate?.(5)
+          setHot(best)
+        }
+        return
       }
       followPointer()
       // Solo cuenta el centro de la otra tarjeta y como mucho un cambio cada 160 ms, para que no tiemble.
@@ -303,9 +360,30 @@ export function BoardView({ boardId, itemId }: { boardId: string; itemId?: strin
     }
   }, [filtered, followPointer, endPress])
 
+  const actionsFor = (item: Item): HaloAction[] => [
+    { key: 'open', label: 'Abrir', icon: <IconExpand />, run: () => open(item) },
+    ...(canCopy(item) ? [{ key: 'copy', label: 'Copiar', icon: <IconCopy />, run: () => void copyItem(item).then(() => show({ text: 'Copiado' }), () => show({ text: 'No se pudo copiar' })) }] : []),
+    ...(canShare ? [{ key: 'share', label: 'Compartir', icon: <IconShare />, run: () => void shareItem(item).catch(() => {}) }] : []),
+    ...(!item.blob ? [{ key: 'edit', label: 'Editar', icon: <IconPencil />, run: () => startEdit(item) }] : []),
+    { key: 'move', label: 'Mover a otro tablero', icon: <IconMove />, run: () => void startMove(item) },
+    { key: 'delete', label: 'Borrar', icon: <IconTrash />, run: () => void remove(item), danger: true },
+  ]
   const showMenu = (item: Item, el: HTMLElement) => {
     suppressClick.current = true
-    setMenuFor({ item, rect: el.getBoundingClientRect() })
+    const rect = el.getBoundingClientRect()
+    const actions = actionsFor(item)
+    const state = { itemId: item.id, rect, actions, ...haloLayout(rect, actions.length) }
+    menuRef.current = state
+    setMenuFor(state)
+  }
+
+  const pick = (a: FanAction) => {
+    setFan(false)
+    if (a === 'write') setPanel('add')
+    else if (a === 'upload') pickFiles(fileInput.current)
+    else if (a === 'camera') pickFiles(cameraInput.current)
+    else if (a === 'paste') void pasteFromClipboard()
+    else colorInput.current?.click()
   }
   const pressStart = (item: Item) => (e: ReactPointerEvent<HTMLElement>) => {
     if (e.button !== 0 || overlay) return
@@ -320,6 +398,15 @@ export function BoardView({ boardId, itemId }: { boardId: string; itemId?: strin
         p.active = true
         navigator.vibrate?.(8)
         showMenu(item, el)
+        p.armTimer = window.setTimeout(() => {
+          const q = press.current
+          if (!q || q.id !== item.id || q.mode) return
+          q.mode = 'drag'
+          setMenuFor(undefined)
+          setHot(undefined)
+          setArmed(item.id)
+          navigator.vibrate?.(14)
+        }, 480)
       }, 380),
     }
   }
@@ -403,7 +490,7 @@ export function BoardView({ boardId, itemId }: { boardId: string; itemId?: strin
               index={visible.indexOf(item)}
               entered={entered}
               fresh={fresh.has(item.id)}
-              lifted={dragId === item.id || menuFor?.item.id === item.id}
+              lifted={dragId === item.id || armed === item.id || menuFor?.itemId === item.id}
               drag={dragId === item.id ? { x: dragX, y: dragY } : undefined}
               onOpen={() => open(item)}
               onPressStart={pressStart(item)}
@@ -419,22 +506,54 @@ export function BoardView({ boardId, itemId }: { boardId: string; itemId?: strin
           initial={{ y: 80, opacity: 0 }}
           animate={{ y: dragId ? 120 : 0, opacity: dragId ? 0 : 1 }}
           transition={{ type: 'spring', duration: 0.4, bounce: 0.2 }}
-          className="fixed bottom-[calc(22px+env(safe-area-inset-bottom))] left-1/2 z-30 -ml-[104px] w-[208px]"
+          className={`pointer-events-none fixed inset-x-0 bottom-[calc(22px+env(safe-area-inset-bottom))] flex justify-center ${fan ? 'z-[46]' : 'z-30'}`}
         >
-          <div className="pointer-events-none absolute inset-x-6 -bottom-2 top-3 rounded-full bg-accent/45 blur-2xl" aria-hidden />
-          <div className="glass relative flex gap-1.5 rounded-full p-1.5">
-            <button className="press flex h-[52px] flex-1 items-center justify-center gap-2 rounded-full border-0 bg-fg text-base font-semibold text-bg shadow-[inset_0_-2px_0_rgb(0_0_0/0.12)]" onClick={pasteFromClipboard}>
-              <IconClipboard size={18} />
-              Pegar
-            </button>
-            <button aria-label="Añadir" className="press grid size-[52px] flex-none place-items-center rounded-full border-0 bg-fg/10 p-0 text-fg" onClick={() => setPanel('add')}>
-              <IconPlus />
-            </button>
+          <div className="pointer-events-auto relative">
+            <div className="pointer-events-none absolute inset-x-6 -bottom-2 top-3 rounded-full bg-accent/45 blur-2xl" aria-hidden />
+            <motion.div layout transition={{ type: 'spring', duration: 0.32, bounce: 0.15 }} className="glass relative flex gap-1.5 rounded-full p-1.5">
+              <AnimatePresence initial={false} mode="popLayout">
+                {!fan && (
+                  <motion.button
+                    key="paste"
+                    initial={{ opacity: 0, scale: 0.8 }}
+                    animate={{ opacity: 1, scale: 1 }}
+                    exit={{ opacity: 0, scale: 0.8, transition: { duration: 0.1 } }}
+                    className="press flex h-[52px] w-[142px] items-center justify-center gap-2 rounded-full border-0 bg-fg text-base font-semibold text-bg shadow-[inset_0_-2px_0_rgb(0_0_0/0.12)]"
+                    onClick={pasteFromClipboard}
+                  >
+                    <IconClipboard size={18} />
+                    Pegar
+                  </motion.button>
+                )}
+              </AnimatePresence>
+              <motion.button
+                layout="position"
+                aria-label={fan ? 'Cerrar' : 'Añadir'}
+                aria-expanded={fan}
+                className="press grid size-[52px] flex-none place-items-center rounded-full border-0 bg-fg/10 p-0 text-fg"
+                onClick={() => setFan(!fan)}
+              >
+                <motion.span className="grid" animate={{ rotate: fan ? 135 : 0 }} transition={{ type: 'spring', duration: 0.35, bounce: 0.2 }}>
+                  <IconPlus />
+                </motion.span>
+              </motion.button>
+            </motion.div>
           </div>
         </motion.div>
 
+        <AddFan open={fan} onClose={() => setFan(false)} onPick={pick} />
+
         <input ref={fileInput} type="file" multiple hidden onChange={onFiles} />
         <input ref={cameraInput} type="file" accept="image/*" capture="environment" hidden onChange={onFiles} />
+        <input
+          ref={colorInput}
+          type="color"
+          aria-hidden
+          tabIndex={-1}
+          className="pointer-events-none fixed bottom-0 left-1/2 size-px opacity-0"
+          defaultValue="#c9b8ff"
+          onChange={(e) => void save([{ kind: 'color', text: e.target.value.toUpperCase() }])}
+        />
 
         <AnimatePresence>
           {menu && (
@@ -472,9 +591,6 @@ export function BoardView({ boardId, itemId }: { boardId: string; itemId?: strin
         onClose={() => setPanel(undefined)}
         boardName={board?.name ?? ''}
         onSave={(d) => void save([d])}
-        onPaste={pasteFromClipboard}
-        onUpload={() => pickFiles(fileInput.current)}
-        onCamera={() => pickFiles(cameraInput.current)}
       />
 
       <Sheet open={panel === 'options'} onClose={() => setPanel(undefined)} title={board?.name ?? ''}>
@@ -542,24 +658,14 @@ export function BoardView({ boardId, itemId }: { boardId: string; itemId?: strin
         )}
       </Sheet>
 
-      <ItemMenu
+      <Halo
         state={menuFor}
+        hot={hot}
         onClose={() => {
           setMenuFor(undefined)
+          setHot(undefined)
           suppressClick.current = false
         }}
-        actions={
-          menuFor
-            ? [
-                { label: 'Abrir', icon: <IconExpand />, run: () => open(menuFor.item) },
-                ...(canCopy(menuFor.item) ? [{ label: 'Copiar', icon: <IconCopy />, run: () => void copyItem(menuFor.item).then(() => show({ text: 'Copiado' }), () => show({ text: 'No se pudo copiar' })) }] : []),
-                ...(canShare ? [{ label: 'Compartir', icon: <IconShare />, run: () => void shareItem(menuFor.item).catch(() => {}) }] : []),
-                ...(!menuFor.item.blob ? [{ label: 'Editar', icon: <IconPencil />, run: () => startEdit(menuFor.item) }] : []),
-                { label: 'Mover a otro tablero', icon: <IconMove />, run: () => void startMove(menuFor.item) },
-                { label: 'Borrar', icon: <IconTrash />, run: () => void remove(menuFor.item), danger: true },
-              ]
-            : []
-        }
       />
 
       <Sheet open={panel === 'edit'} onClose={() => setPanel(undefined)} title="Editar">
@@ -611,76 +717,6 @@ export function BoardView({ boardId, itemId }: { boardId: string; itemId?: strin
   )
 }
 
-interface MenuAction {
-  label: string
-  icon: React.ReactNode
-  run: () => void
-  danger?: boolean
-}
-
-/** Menú flotante estilo iOS junto a la tarjeta levantada. */
-function ItemMenu({ state, actions, onClose }: { state?: { item: Item; rect: DOMRect }; actions: MenuAction[]; onClose: () => void }) {
-  const height = actions.length * 49
-  let place: React.CSSProperties = {}
-  let origin = 'top'
-  if (state) {
-    const { rect } = state
-    const left = Math.min(Math.max(12, rect.left), innerWidth - 252)
-    if (innerHeight - rect.bottom - 12 > height + 24) place = { left, top: rect.bottom + 10 }
-    else if (rect.top > height + 80) {
-      place = { left, bottom: innerHeight - rect.top + 10 }
-      origin = 'bottom'
-    } else {
-      place = { left: (innerWidth - 240) / 2, bottom: 'calc(24px + env(safe-area-inset-bottom))' }
-      origin = 'bottom'
-    }
-  }
-  return (
-    <AnimatePresence>
-      {state && (
-        <>
-          <motion.div
-            key="veil"
-            className="fixed inset-0 z-40 bg-black/30 backdrop-blur-[6px]"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0, transition: { duration: 0.15 } }}
-            transition={{ duration: 0.2 }}
-            onPointerDown={onClose}
-            onContextMenu={(e) => e.preventDefault()}
-          />
-          <motion.div
-            key="menu"
-            role="menu"
-            aria-label="Acciones del elemento"
-            className="glass fixed z-[60] w-60 overflow-hidden rounded-2xl"
-            style={{ ...place, transformOrigin: `${origin} left` }}
-            initial={{ opacity: 0, scale: 0.85, filter: 'blur(4px)' }}
-            animate={{ opacity: 1, scale: 1, filter: 'blur(0px)' }}
-            exit={{ opacity: 0, scale: 0.9, transition: { duration: 0.12 } }}
-            transition={{ type: 'spring', duration: 0.3, bounce: 0.2 }}
-          >
-            {actions.map((a, i) => (
-              <button
-                key={a.label}
-                role="menuitem"
-                autoFocus={i === 0}
-                className={`flex h-12 w-full items-center justify-between gap-3 border-0 bg-transparent px-4 text-left text-[15px] active:bg-soft ${i ? 'border-t border-solid border-line' : ''} ${a.danger ? 'text-[#ff6b6b]' : ''}`}
-                onClick={() => {
-                  onClose()
-                  a.run()
-                }}
-              >
-                {a.label}
-                <span className="opacity-80">{a.icon}</span>
-              </button>
-            ))}
-          </motion.div>
-        </>
-      )}
-    </AnimatePresence>
-  )
-}
 
 /**
  * Mampostería con posiciones calculadas: cada tarjeta conserva su identidad al cambiar de columna,
