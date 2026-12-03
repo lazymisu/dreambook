@@ -22,6 +22,8 @@ export interface Draft {
   /** Contenido binario (archivos e imágenes pegadas). */
   blob?: Blob
   name?: string
+  /** Vista previa de un enlace. `null` = se intentó y no hay. */
+  preview?: LinkPreview | null
 }
 
 export interface Item extends Draft {
@@ -30,6 +32,4 @@ export interface Item extends Draft {
   createdAt: number
   /** Orden dentro del tablero (mayor = más arriba). Si falta se usa createdAt. */
   pos?: number
-  /** Vista previa de un enlace. `null` = se intentó y no hay. */
-  preview?: LinkPreview | null
 }

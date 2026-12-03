@@ -1,7 +1,5 @@
 import { animate, AnimatePresence, motion, useMotionValue } from 'motion/react'
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react'
-import { AddFan, type FanAction } from './AddFan'
-import { AddSheet } from './AddSheet'
 import { canCopy, canShare, copyItem, shareItem } from './actions'
 import { draftsFromClipboard, draftsFromTransfer } from './capture'
 import { addItems, deleteBoard, deleteItems, getBoard, listBoards, listItems, moveItem, renameBoard, reorder, restoreItems, updateItem } from './db'
@@ -14,11 +12,12 @@ import { ItemCard } from './ItemCard'
 import { fetchPreview } from './linkPreview'
 import { KIND, KIND_ORDER, plural } from './kinds'
 import { fieldBox, primaryButton, Sheet, sheetRow } from './Sheet'
+import { Spotlight, type SpotlightHandle } from './Spotlight'
 import { Toast, useToast } from './Toast'
 import type { Board, Draft, Item, ItemKind } from './types'
 import { useColumns } from './useColumns'
 
-type Panel = 'add' | 'options' | 'rename' | 'delete' | 'move' | 'edit'
+type Panel = 'options' | 'rename' | 'delete' | 'move' | 'edit'
 
 interface Press {
   id: string
@@ -68,6 +67,7 @@ export function BoardView({ boardId, itemId }: { boardId: string; itemId?: strin
   const [menuFor, setMenuFor] = useState<HaloState>()
   const [hot, setHot] = useState<string>()
   const [fan, setFan] = useState(false)
+  const spotlight = useRef<SpotlightHandle>(null)
   const [armed, setArmed] = useState<string>()
   const menuRef = useRef<HaloState>(undefined)
   const hotRef = useRef<string>(undefined)
@@ -134,6 +134,19 @@ export function BoardView({ boardId, itemId }: { boardId: string; itemId?: strin
     if (panel || menuFor || fan) hide()
   }, [panel, menuFor, fan, hide])
   const overlay = !!panel || !!openItem || !!menuFor || fan
+  // ⌘K / Ctrl+K abre el Spotlight en escritorio.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k' && !panel && !openItem) {
+        e.preventDefault()
+        setMenuFor(undefined)
+        setFan(true)
+      }
+    }
+    addEventListener('keydown', onKey)
+    return () => removeEventListener('keydown', onKey)
+  })
+
   useEffect(() => {
     if (!menuFor && !fan) return
     const onKey = (e: KeyboardEvent) => {
@@ -376,11 +389,9 @@ export function BoardView({ boardId, itemId }: { boardId: string; itemId?: strin
     setMenuFor(state)
   }
 
-  const pick = (a: FanAction) => {
-    setFan(false)
-    if (a === 'write') setPanel('add')
-    else if (a === 'upload') pickFiles(fileInput.current)
-    else pickFiles(cameraInput.current)
+  const openSpotlight = () => {
+    spotlight.current?.focus()
+    setFan(true)
   }
   const pressStart = (item: Item) => (e: ReactPointerEvent<HTMLElement>) => {
     if (e.button !== 0 || overlay) return
@@ -501,7 +512,7 @@ export function BoardView({ boardId, itemId }: { boardId: string; itemId?: strin
         <div className="pointer-events-none fixed inset-x-0 bottom-0 z-10 h-40 bg-gradient-to-t from-bg/90 to-transparent" aria-hidden />
         <motion.div
           initial={{ y: 80, opacity: 0 }}
-          animate={{ y: dragId ? 120 : 0, opacity: dragId ? 0 : 1 }}
+          animate={{ y: dragId || fan ? 120 : 0, opacity: dragId || fan ? 0 : 1 }}
           transition={{ type: 'spring', duration: 0.4, bounce: 0.2 }}
           className={`pointer-events-none fixed inset-x-0 bottom-[calc(22px+env(safe-area-inset-bottom))] flex justify-center ${fan ? 'z-[46]' : 'z-30'}`}
         >
@@ -525,10 +536,10 @@ export function BoardView({ boardId, itemId }: { boardId: string; itemId?: strin
               </AnimatePresence>
               <motion.button
                 layout="position"
-                aria-label={fan ? 'Cerrar' : 'Añadir'}
+                aria-label="Añadir"
                 aria-expanded={fan}
                 className="press grid size-[52px] flex-none place-items-center rounded-full border-0 bg-fg/10 p-0 text-fg"
-                onClick={() => setFan(!fan)}
+                onClick={openSpotlight}
               >
                 <motion.span className="grid" animate={{ rotate: fan ? 135 : 0 }} transition={{ type: 'spring', duration: 0.35, bounce: 0.2 }}>
                   <IconPlus />
@@ -538,7 +549,16 @@ export function BoardView({ boardId, itemId }: { boardId: string; itemId?: strin
           </div>
         </motion.div>
 
-        <AddFan open={fan} onClose={() => setFan(false)} onPick={pick} />
+        <Spotlight
+          ref={spotlight}
+          open={fan}
+          boardName={board?.name ?? ''}
+          onClose={() => setFan(false)}
+          onSave={(d) => void save([d])}
+          onPaste={() => void pasteFromClipboard()}
+          onCamera={() => pickFiles(cameraInput.current)}
+          onUpload={() => pickFiles(fileInput.current)}
+        />
 
         <input ref={fileInput} type="file" multiple hidden onChange={onFiles} />
         <input ref={cameraInput} type="file" accept="image/*" capture="environment" hidden onChange={onFiles} />
@@ -554,7 +574,7 @@ export function BoardView({ boardId, itemId }: { boardId: string; itemId?: strin
               className="glass fixed z-40 flex w-52 flex-col rounded-2xl p-1.5"
             >
               <button className="rounded-xl border-0 bg-transparent px-3 py-2.5 text-left text-sm hover:bg-soft" onClick={pasteFromClipboard}>Pegar</button>
-              <button className="rounded-xl border-0 bg-transparent px-3 py-2.5 text-left text-sm hover:bg-soft" onClick={() => setPanel('add')}>Escribir…</button>
+              <button className="rounded-xl border-0 bg-transparent px-3 py-2.5 text-left text-sm hover:bg-soft" onClick={openSpotlight}>Escribir…</button>
               <button className="rounded-xl border-0 bg-transparent px-3 py-2.5 text-left text-sm hover:bg-soft" onClick={() => pickFiles(fileInput.current)}>Subir archivo</button>
             </motion.div>
           )}
@@ -574,12 +594,6 @@ export function BoardView({ boardId, itemId }: { boardId: string; itemId?: strin
         </AnimatePresence>
       </main>
 
-      <AddSheet
-        open={panel === 'add'}
-        onClose={() => setPanel(undefined)}
-        boardName={board?.name ?? ''}
-        onSave={(d) => void save([d])}
-      />
 
       <Sheet open={panel === 'options'} onClose={() => setPanel(undefined)} title={board?.name ?? ''}>
         <div className="flex flex-col gap-2">
