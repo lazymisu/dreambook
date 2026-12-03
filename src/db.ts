@@ -14,9 +14,35 @@ const db = openDB<Schema>('dreambook', 1, {
 })
 
 const id = () => `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 9)}`
+const newestFirst = (a: { createdAt: number }, b: { createdAt: number }) => b.createdAt - a.createdAt
+
+export interface BoardSummary extends Board {
+  count: number
+  cover: Item[]
+  updatedAt: number
+}
 
 export async function listBoards() {
-  return (await (await db).getAll('boards')).sort((a, b) => b.createdAt - a.createdAt)
+  return (await (await db).getAll('boards')).sort(newestFirst)
+}
+
+export async function getBoard(boardId: string) {
+  return (await db).get('boards', boardId)
+}
+
+export async function listAllItems() {
+  return (await (await db).getAll('items')).sort(newestFirst)
+}
+
+/** Tableros con su cantidad y los 4 elementos más recientes, ordenados por actividad. */
+export async function boardSummaries(): Promise<BoardSummary[]> {
+  const [boards, items] = await Promise.all([listBoards(), listAllItems()])
+  return boards
+    .map((b) => {
+      const own = items.filter((i) => i.boardId === b.id)
+      return { ...b, count: own.length, cover: own.slice(0, 4), updatedAt: own[0]?.createdAt ?? b.createdAt }
+    })
+    .sort((a, b) => b.updatedAt - a.updatedAt)
 }
 
 export async function createBoard(name: string) {
@@ -26,35 +52,40 @@ export async function createBoard(name: string) {
 }
 
 export async function renameBoard(board: Board, name: string) {
-  await (await db).put('boards', { ...board, name })
+  await (await db).put('boards', { id: board.id, createdAt: board.createdAt, name })
 }
 
 export async function deleteBoard(boardId: string) {
   const tx = (await db).transaction(['boards', 'items'], 'readwrite')
   const keys = await tx.objectStore('items').index('boardId').getAllKeys(boardId)
-  await Promise.all([
-    ...keys.map((k) => tx.objectStore('items').delete(k)),
-    tx.objectStore('boards').delete(boardId),
-    tx.done,
-  ])
+  await Promise.all([...keys.map((k) => tx.objectStore('items').delete(k)), tx.objectStore('boards').delete(boardId), tx.done])
 }
 
 export async function listItems(boardId: string) {
-  const items = await (await db).getAllFromIndex('items', 'boardId', boardId)
-  return items.sort((a, b) => b.createdAt - a.createdAt)
+  return (await (await db).getAllFromIndex('items', 'boardId', boardId)).sort(newestFirst)
 }
 
 export async function addItems(boardId: string, drafts: Draft[]) {
-  const tx = (await db).transaction('items', 'readwrite')
   const now = Date.now()
-  await Promise.all([
-    ...drafts.map((d, i) => tx.store.add({ ...d, id: id(), boardId, createdAt: now + i })),
-    tx.done,
-  ])
+  // El primero queda arriba del todo.
+  const items: Item[] = drafts.map((d, i) => ({ ...d, id: id(), boardId, createdAt: now + drafts.length - i }))
+  const tx = (await db).transaction('items', 'readwrite')
+  await Promise.all([...items.map((item) => tx.store.add(item)), tx.done])
   // Pide al navegador no desalojar los datos si falta espacio.
   void navigator.storage?.persist?.()
+  return items
 }
 
-export async function deleteItem(itemId: string) {
-  await (await db).delete('items', itemId)
+export async function restoreItems(items: Item[]) {
+  const tx = (await db).transaction('items', 'readwrite')
+  await Promise.all([...items.map((item) => tx.store.put(item)), tx.done])
+}
+
+export async function moveItem(item: Item, boardId: string) {
+  await (await db).put('items', { ...item, boardId })
+}
+
+export async function deleteItems(ids: string[]) {
+  const tx = (await db).transaction('items', 'readwrite')
+  await Promise.all([...ids.map((k) => tx.store.delete(k)), tx.done])
 }
