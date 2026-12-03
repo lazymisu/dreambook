@@ -5,8 +5,9 @@ import { canCopy, canShare, copyItem, shareItem } from './actions'
 import { draftsFromClipboard, draftsFromTransfer } from './capture'
 import { addItems, deleteBoard, deleteItems, getBoard, listBoards, listItems, moveItem, renameBoard, reorder, restoreItems, updateItem } from './db'
 import { draftFromBlob, draftFromText } from './detect'
+import { BoardHeader } from './BoardHeader'
 import { Detail } from './Detail'
-import { IconBack, IconClipboard, IconCopy, IconExpand, IconMore, IconMove, IconPencil, IconPlus, IconShare, IconTrash } from './icons'
+import { IconClipboard, IconCopy, IconExpand, IconMove, IconPencil, IconPlus, IconShare, IconTrash } from './icons'
 import { ItemCard } from './ItemCard'
 import { fetchPreview } from './linkPreview'
 import { KIND, KIND_ORDER, plural } from './kinds'
@@ -369,49 +370,19 @@ export function BoardView({ boardId, itemId }: { boardId: string; itemId?: strin
           if (!internalDrag.current) void save(draftsFromTransfer(e.dataTransfer))
         }}
         onContextMenu={(e) => {
-          if ((e.target as HTMLElement).closest('article, input, textarea, header, nav')) return
+          if ((e.target as HTMLElement).closest('article, input, textarea, header, nav, a, button')) return
           e.preventDefault()
           setMenu({ x: Math.min(e.clientX, innerWidth - 220), y: Math.min(e.clientY, innerHeight - 120) })
         }}
       >
-        <header className="glass sticky top-0 z-20 rounded-none border-x-0 border-t-0 px-3.5 pb-3 pt-[max(14px,env(safe-area-inset-top))] shadow-none">
-          <div className="mx-auto flex max-w-6xl items-center gap-2.5">
-            <a href="#" aria-label="Volver a los tableros" className="press grid size-11 flex-none place-items-center rounded-full bg-soft text-fg">
-              <IconBack size={18} />
-            </a>
-            <div className="min-w-0 flex-1">
-              <h1 className="m-0 truncate text-[19px] font-semibold tracking-[-0.02em]">{board?.name ?? ''}</h1>
-              <div className="text-xs text-muted">{plural(count, 'referencia', 'referencias')}</div>
-            </div>
-            <button aria-label="Opciones del tablero" className="press grid size-11 flex-none place-items-center rounded-full border-0 bg-soft p-0" onClick={() => setPanel('options')}>
-              <IconMore size={18} />
-            </button>
-          </div>
-          {kinds.length > 1 && (
-            <nav aria-label="Filtrar por tipo" className="no-scrollbar -mx-3.5 mt-3 flex gap-1.5 overflow-x-auto px-3.5">
-              <div className="mx-auto flex w-full max-w-6xl gap-1.5">
-                {(['all', ...kinds] as const).map((k) => (
-                  <button
-                    key={k}
-                    aria-pressed={filter === k}
-                    onClick={() => setFilter(k)}
-                    className={`press relative flex-none rounded-full border-0 px-3.5 py-2 text-[13px] ${filter === k ? 'font-semibold text-bg' : 'bg-soft text-fg'}`}
-                  >
-                    {filter === k && <motion.span layoutId="chip" className="absolute inset-0 rounded-full bg-fg" transition={{ type: 'spring', duration: 0.35, bounce: 0.15 }} />}
-                    <span className="relative">{k === 'all' ? 'Todo' : KIND[k].many}</span>
-                  </button>
-                ))}
-              </div>
-            </nav>
-          )}
-        </header>
+        <BoardHeader name={board?.name ?? ''} items={items ?? []} filter={filter} onFilter={setFilter} onOptions={() => setPanel('options')} />
 
         {items && count === 0 && (
           <motion.div
             initial={{ opacity: 0, y: 10 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.35, ease: [0.23, 1, 0.32, 1] }}
-            className="mx-auto flex max-w-sm flex-col items-center px-8 pt-[18vh] text-center"
+            className="mx-auto flex max-w-sm flex-col items-center px-8 pt-[8vh] text-center"
           >
             <div className="grid size-16 place-items-center rounded-3xl bg-accent/15 text-accent">
               <IconClipboard size={26} />
