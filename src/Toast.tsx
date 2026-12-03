@@ -36,8 +36,8 @@ export function Toast({ toast, onHide, top = false }: { toast?: ToastData; onHid
             key={toast.id}
             initial={{ opacity: 0, y: top ? -14 : 14, scale: 0.96 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, scale: 0.97, transition: { duration: 0.16 } }}
-            transition={{ duration: 0.32, ease: [0.23, 1, 0.32, 1] }}
+            exit={{ opacity: 0, scale: 0.97, transition: { duration: 0.12 } }}
+            transition={{ type: 'spring', duration: 0.3, bounce: 0.15 }}
             className={`glass pointer-events-auto flex max-w-full items-center gap-3 rounded-full py-2 text-sm ${toast.action ? 'pl-4 pr-2' : 'px-4'}`}
           >
             {toast.swatch && <span className="size-[18px] flex-none rounded-md ring-1 ring-line" style={{ background: toast.swatch }} />}

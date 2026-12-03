@@ -137,7 +137,7 @@ export function Home() {
           )}
         </div>
         {!searching && (
-          <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6, ease }}>
+          <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.35, ease }}>
             <h1 className="mb-0 mt-7 text-[44px] font-semibold leading-none tracking-[-0.04em]">{boards.length ? 'Tus tableros' : 'Dreambook'}</h1>
             <p className="mt-2 text-[15px] text-muted">
               {boards.length ? `${plural(boards.length, 'tablero', 'tableros')} · ${plural(total, 'referencia', 'referencias')}` : 'Guarda todo lo que te inspira.'}
@@ -150,7 +150,7 @@ export function Home() {
         <motion.section
           initial={{ opacity: 0, y: 16 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.6, ease, delay: 0.1 }}
+          transition={{ duration: 0.35, ease, delay: 0.05 }}
           className="mx-auto max-w-6xl px-5 pt-8"
         >
           <div className="grid grid-cols-3 gap-2" aria-hidden>
@@ -190,7 +190,7 @@ export function Home() {
               href={`#${b.id}`}
               initial={{ opacity: 0, y: 16 }}
               animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.55, ease, delay: 0.08 + i * 0.05 }}
+              transition={{ duration: 0.32, ease, delay: 0.04 + i * 0.03 }}
               className="press group flex flex-col gap-2.5 text-fg no-underline"
             >
               <div className="transition-transform duration-300 ease-out group-hover:-translate-y-0.5">
@@ -209,13 +209,18 @@ export function Home() {
       <motion.div
         initial={{ y: 90, opacity: 0 }}
         animate={{ y: 0, opacity: 1 }}
-        transition={{ type: 'spring', duration: 0.6, bounce: 0.2, delay: 0.2 }}
+        transition={{ type: 'spring', duration: 0.4, bounce: 0.2, delay: 0.08 }}
         className="fixed bottom-[calc(28px+env(safe-area-inset-bottom))] left-0 right-0 z-30 flex justify-center"
       >
-        <button className="press glass flex h-14 items-center gap-2.5 rounded-full pl-3 pr-6 text-base font-semibold" onClick={() => setCreating(true)}>
-          <span className="grid size-[30px] place-items-center rounded-full bg-accent text-on-accent"><IconPlus size={16} /></span>
-          Nuevo tablero
-        </button>
+        <div className="relative">
+          <div className="pointer-events-none absolute inset-x-6 -bottom-2 top-3 rounded-full bg-accent/45 blur-2xl" aria-hidden />
+          <div className="glass relative rounded-full p-1.5">
+            <button className="press flex h-[52px] items-center gap-2 rounded-full border-0 bg-fg pl-4 pr-6 text-base font-semibold text-bg shadow-[inset_0_-2px_0_rgb(0_0_0/0.12)]" onClick={() => setCreating(true)}>
+              <IconPlus size={18} />
+              Nuevo tablero
+            </button>
+          </div>
+        </div>
       </motion.div>
 
       <Sheet open={creating} onClose={() => setCreating(false)} title="Nuevo tablero">

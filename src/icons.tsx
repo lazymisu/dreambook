@@ -31,6 +31,7 @@ export const IconLink = ({ size }: P) => (
   <Icon size={size}><path d="M10 14a4 4 0 0 0 6 0l3-3a4 4 0 0 0-6-6l-1 1" /><path d="M14 10a4 4 0 0 0-6 0l-3 3a4 4 0 0 0 6 6l1-1" /></Icon>
 )
 export const IconExternal = ({ size }: P) => <Icon size={size}><path d="M14 4h6v6M20 4l-9 9" /><path d="M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5" /></Icon>
+export const IconExpand = ({ size }: P) => <Icon size={size}><path d="M14 4h6v6M10 20H4v-6M20 4l-7 7M4 20l7-7" /></Icon>
 export const IconFile = ({ size }: P) => <Icon size={size}><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z" /><path d="M14 3v5h5" /></Icon>
 export const IconPencil = ({ size }: P) => <Icon size={size}><path d="M4 20h4L19 9l-4-4L4 16z" /></Icon>
 export const IconMore = ({ size = 20 }: P) => (

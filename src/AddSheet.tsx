@@ -79,7 +79,7 @@ export function AddSheet({ open, onClose, boardName, onSave, onPaste, onUpload, 
                 initial={{ opacity: 0, filter: 'blur(6px)', y: 4 }}
                 animate={{ opacity: 1, filter: 'blur(0px)', y: 0 }}
                 exit={{ opacity: 0, filter: 'blur(6px)', transition: { duration: 0.12 } }}
-                transition={{ duration: 0.2, ease: [0.23, 1, 0.32, 1] }}
+                transition={{ duration: 0.15, ease: [0.23, 1, 0.32, 1] }}
               >
                 <Preview draft={draft} />
               </motion.div>

@@ -15,6 +15,8 @@ const db = openDB<Schema>('dreambook', 1, {
 
 const id = () => `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 9)}`
 const newestFirst = (a: { createdAt: number }, b: { createdAt: number }) => b.createdAt - a.createdAt
+export const position = (i: Item) => i.pos ?? i.createdAt
+const byPosition = (a: Item, b: Item) => position(b) - position(a)
 
 export interface BoardSummary extends Board {
   count: number
@@ -39,8 +41,8 @@ export async function boardSummaries(): Promise<BoardSummary[]> {
   const [boards, items] = await Promise.all([listBoards(), listAllItems()])
   return boards
     .map((b) => {
-      const own = items.filter((i) => i.boardId === b.id)
-      return { ...b, count: own.length, cover: own.slice(0, 4), updatedAt: own[0]?.createdAt ?? b.createdAt }
+      const own = items.filter((i) => i.boardId === b.id).sort(byPosition)
+      return { ...b, count: own.length, cover: own.slice(0, 4), updatedAt: Math.max(b.createdAt, ...own.map((i) => i.createdAt)) }
     })
     .sort((a, b) => b.updatedAt - a.updatedAt)
 }
@@ -62,13 +64,14 @@ export async function deleteBoard(boardId: string) {
 }
 
 export async function listItems(boardId: string) {
-  return (await (await db).getAllFromIndex('items', 'boardId', boardId)).sort(newestFirst)
+  return (await (await db).getAllFromIndex('items', 'boardId', boardId)).sort(byPosition)
 }
 
 export async function addItems(boardId: string, drafts: Draft[]) {
   const now = Date.now()
+  const top = Math.max(now, ...(await listItems(boardId)).map((i) => position(i) + 1))
   // El primero queda arriba del todo.
-  const items: Item[] = drafts.map((d, i) => ({ ...d, id: id(), boardId, createdAt: now + drafts.length - i }))
+  const items: Item[] = drafts.map((d, i) => ({ ...d, id: id(), boardId, createdAt: now - i, pos: top + drafts.length - i }))
   const tx = (await db).transaction('items', 'readwrite')
   await Promise.all([...items.map((item) => tx.store.add(item)), tx.done])
   // Pide al navegador no desalojar los datos si falta espacio.
@@ -83,6 +86,17 @@ export async function restoreItems(items: Item[]) {
 
 export async function moveItem(item: Item, boardId: string) {
   await (await db).put('items', { ...item, boardId })
+}
+
+export async function updateItem(item: Item) {
+  await (await db).put('items', item)
+}
+
+/** Guarda un nuevo orden reutilizando las posiciones que ya ocupaban esos elementos. */
+export async function reorder(ordered: Item[]) {
+  const slots = ordered.map(position).sort((a, b) => b - a)
+  const changed = ordered.filter((it, k) => position(it) !== slots[k]).map((it) => ({ ...it, pos: slots[ordered.indexOf(it)] }))
+  await restoreItems(changed)
 }
 
 export async function deleteItems(ids: string[]) {

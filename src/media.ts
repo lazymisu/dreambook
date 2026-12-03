@@ -3,13 +3,15 @@ import type { Item } from './types'
 
 /** URL utilizable para el contenido: blob local o la URL remota guardada. */
 export function useSource(item?: Item) {
+  const blob = item?.blob
+  const text = item?.text
   const [url, setUrl] = useState<string>()
   useEffect(() => {
-    if (!item?.blob) return setUrl(item?.text)
-    const objectUrl = URL.createObjectURL(item.blob)
+    if (!blob) return setUrl(text)
+    const objectUrl = URL.createObjectURL(blob)
     setUrl(objectUrl)
     return () => URL.revokeObjectURL(objectUrl)
-  }, [item])
+  }, [blob, text])
   return url
 }
 
@@ -48,15 +50,16 @@ export async function extractPalette(src: string, count = 4): Promise<string[]> 
 }
 
 export function usePalette(item: Item, src?: string) {
+  const kind = item.kind
   const [colors, setColors] = useState<string[]>([])
   useEffect(() => {
     setColors([])
-    if (item.kind !== 'image' || !src) return
+    if (kind !== 'image' || !src) return
     let alive = true
     extractPalette(src).then((c) => alive && setColors(c), () => {})
     return () => {
       alive = false
     }
-  }, [item, src])
+  }, [kind, src])
   return colors
 }

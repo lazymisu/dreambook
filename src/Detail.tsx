@@ -2,21 +2,22 @@ import { AnimatePresence, motion, type PanInfo } from 'motion/react'
 import { useEffect, useRef, useState } from 'react'
 import { canCopy, canShare, itemTitle } from './actions'
 import { IconClose, IconCopy, IconDownload, IconExternal, IconFile, IconMove, IconShare, IconTrash } from './icons'
-import { AudioPlayer } from './ItemCard'
-import { hostname, isLight, KIND, timeAgo } from './kinds'
+import { AudioPlayer, Code, LinkPreviewCard } from './ItemCard'
+import { isLight, KIND, timeAgo } from './kinds'
 import { useSource, usePalette } from './media'
 import type { Item } from './types'
 
 const ease = [0.23, 1, 0.32, 1] as const
 const drawer = [0.32, 0.72, 0, 1] as const
+const shared = { type: 'spring', duration: 0.34, bounce: 0.08 } as const
 
-function Stage({ item, layoutId, inset }: { item: Item; layoutId?: string; inset: { top: number; bottom: number } }) {
+function Stage({ item, layoutId, inset, scrollRef }: { item: Item; layoutId?: string; inset: { top: number; bottom: number }; scrollRef: React.Ref<HTMLDivElement> }) {
   const src = useSource(item)
   const box = { top: inset.top, bottom: inset.bottom }
   switch (item.kind) {
     case 'image':
       return (
-        <motion.div layoutId={layoutId} className="absolute inset-0 overflow-hidden">
+        <motion.div layoutId={layoutId} transition={shared} className="absolute inset-0 overflow-hidden">
           <img src={src} alt="" aria-hidden className="absolute inset-0 size-full scale-125 object-cover opacity-45 blur-2xl" referrerPolicy="no-referrer" />
           <img src={src} alt={item.name ?? 'Imagen'} className="relative size-full object-contain" draggable={false} referrerPolicy="no-referrer" />
         </motion.div>
@@ -24,7 +25,7 @@ function Stage({ item, layoutId, inset }: { item: Item; layoutId?: string; inset
     case 'color': {
       const light = isLight(item.text)
       return (
-        <motion.div layoutId={layoutId} className="absolute inset-0 grid place-items-center" style={{ background: item.text }}>
+        <motion.div layoutId={layoutId} transition={shared} className="absolute inset-0 grid place-items-center" style={{ background: item.text }}>
           <span className={`px-6 text-center font-mono text-3xl font-medium break-all ${light ? 'text-black/80' : 'text-white/90'}`} style={{ marginBottom: inset.bottom / 2 }}>
             {item.text}
           </span>
@@ -33,19 +34,19 @@ function Stage({ item, layoutId, inset }: { item: Item; layoutId?: string; inset
     }
     case 'video':
       return (
-        <motion.div layoutId={layoutId} className="absolute inset-x-0 flex items-center justify-center px-3" style={box}>
+        <motion.div layoutId={layoutId} transition={shared} className="absolute inset-x-0 flex items-center justify-center px-3" style={box}>
           <video src={src} controls playsInline className="max-h-full max-w-full rounded-2xl" />
         </motion.div>
       )
     case 'text':
     case 'code':
       return (
-        <div className="absolute inset-x-0 overflow-y-auto overscroll-contain px-5" style={box}>
-          <motion.div layoutId={layoutId} className="mx-auto max-w-2xl rounded-3xl bg-white/[0.06] p-5 ring-1 ring-white/10">
+        <div ref={scrollRef} className="absolute inset-x-0 overflow-y-auto overscroll-contain px-5" style={box}>
+          <motion.div layoutId={layoutId} transition={shared} className="mx-auto max-w-2xl rounded-3xl bg-white/[0.06] p-5 ring-1 ring-white/10">
             {item.kind === 'text' ? (
               <p className="m-0 select-text whitespace-pre-wrap break-words text-[22px] leading-snug tracking-[-0.015em]">{item.text}</p>
             ) : (
-              <pre className="m-0 select-text overflow-x-auto font-mono text-[13px] leading-relaxed text-white/85">{item.text}</pre>
+              <Code code={item.text} scroll className="select-text overflow-x-auto font-mono text-[13px] leading-relaxed text-white/85" />
             )}
           </motion.div>
         </div>
@@ -53,21 +54,20 @@ function Stage({ item, layoutId, inset }: { item: Item; layoutId?: string; inset
     case 'link':
       return (
         <div className="absolute inset-x-0 flex items-center justify-center px-5" style={box}>
-          <motion.div layoutId={layoutId} className="w-full max-w-md rounded-3xl bg-white/[0.06] p-6 ring-1 ring-white/10">
-            <div className="text-sm text-white/60">{hostname(item.text)}</div>
-            <div className="mt-3 select-text break-all text-lg leading-snug">{item.text}</div>
+          <motion.div layoutId={layoutId} transition={shared} className="max-h-full w-full max-w-md overflow-y-auto rounded-3xl bg-white/[0.06] ring-1 ring-white/10">
+            <LinkPreviewCard item={item} large />
           </motion.div>
         </div>
       )
     case 'audio':
       return (
-        <motion.div layoutId={layoutId} className="absolute inset-x-0 flex items-center justify-center px-8" style={box}>
+        <motion.div layoutId={layoutId} transition={shared} className="absolute inset-x-0 flex items-center justify-center px-8" style={box}>
           <AudioPlayer item={item} large />
         </motion.div>
       )
     default:
       return (
-        <motion.div layoutId={layoutId} className="absolute inset-x-0 flex flex-col items-center justify-center gap-4 text-white/70" style={box}>
+        <motion.div layoutId={layoutId} transition={shared} className="absolute inset-x-0 flex flex-col items-center justify-center gap-4 text-white/70" style={box}>
           <IconFile size={56} />
           <span className="px-6 text-center">{item.name ?? 'Archivo'}</span>
         </motion.div>
@@ -96,6 +96,8 @@ export function Detail({ item, items, boardName, blocked, onClose, onNavigate, o
   const [panelH, setPanelH] = useState(230)
   const panel = useRef<HTMLDivElement>(null)
   const closeButton = useRef<HTMLButtonElement>(null)
+  const scroller = useRef<HTMLDivElement>(null)
+  const [overflowing, setOverflowing] = useState(false)
   const src = useSource(item)
   const palette = usePalette(item, src)
   const index = items.findIndex((i) => i.id === item.id)
@@ -137,7 +139,16 @@ export function Detail({ item, items, boardName, blocked, onClose, onNavigate, o
     return () => ro.disconnect()
   }, [])
 
-  const swipeable = item.kind === 'image' || item.kind === 'color'
+  // Si el contenido tiene scroll propio, el gesto vertical es para leer: solo se desliza a los lados.
+  useEffect(() => {
+    const el = scroller.current
+    if (!el) return setOverflowing(false)
+    const check = () => setOverflowing(el.scrollHeight > el.clientHeight + 4)
+    const ro = new ResizeObserver(check)
+    ro.observe(el)
+    if (el.firstElementChild) ro.observe(el.firstElementChild)
+    return () => ro.disconnect()
+  }, [item])
   const onDragEnd = (_: unknown, info: PanInfo) => {
     const { x, y } = info.offset
     if (y > 120 && Math.abs(x) < 90) onClose()
@@ -151,8 +162,8 @@ export function Detail({ item, items, boardName, blocked, onClose, onNavigate, o
   const action = 'press grid h-[52px] w-[52px] flex-none place-items-center rounded-2xl border-0 bg-white/10 p-0'
 
   return (
-    <motion.div role="dialog" aria-modal="true" aria-label={title} className="scope-dark fixed inset-0 z-50 overflow-hidden" exit={{ opacity: 1, transition: { duration: 0.4 } }}>
-      <motion.div className="absolute inset-0 bg-black" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.3, ease }} />
+    <motion.div role="dialog" aria-modal="true" aria-label={title} className="scope-dark fixed inset-0 z-50 overflow-hidden" exit={{ opacity: 1, transition: { duration: 0.32 } }}>
+      <motion.div className="absolute inset-0 bg-black" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.22, ease }} />
 
       <AnimatePresence initial={false} custom={dir} mode="popLayout">
         <motion.div
@@ -166,15 +177,15 @@ export function Detail({ item, items, boardName, blocked, onClose, onNavigate, o
           initial="enter"
           animate="center"
           exit="exit"
-          transition={{ duration: 0.32, ease }}
+          transition={{ duration: 0.22, ease }}
           className="absolute inset-0"
-          drag={swipeable}
+          drag={overflowing ? 'x' : true}
           dragDirectionLock
           dragSnapToOrigin
           dragElastic={0.5}
           onDragEnd={onDragEnd}
         >
-          <Stage item={item} layoutId={item.id === origin ? `media-${item.id}` : undefined} inset={inset} />
+          <Stage item={item} layoutId={item.id === origin ? `media-${item.id}` : undefined} inset={inset} scrollRef={scroller} />
         </motion.div>
       </AnimatePresence>
 
@@ -191,7 +202,7 @@ export function Detail({ item, items, boardName, blocked, onClose, onNavigate, o
         initial={{ opacity: 0, y: -12 }}
         animate={{ opacity: 1, y: 0 }}
         exit={{ opacity: 0, y: -12, transition: { duration: 0.18 } }}
-        transition={{ duration: 0.35, ease, delay: 0.1 }}
+        transition={{ duration: 0.25, ease, delay: 0.06 }}
       >
         <button ref={closeButton} className={iconButton} aria-label="Cerrar" onClick={onClose}>
           <IconClose size={18} />
@@ -213,8 +224,8 @@ export function Detail({ item, items, boardName, blocked, onClose, onNavigate, o
         className="glass absolute inset-x-3 bottom-[max(14px,env(safe-area-inset-bottom))] mx-auto max-w-xl rounded-[28px] p-[18px]"
         initial={{ opacity: 0, y: 48 }}
         animate={{ opacity: 1, y: 0 }}
-        exit={{ opacity: 0, y: 48, transition: { duration: 0.22, ease } }}
-        transition={{ duration: 0.45, ease: drawer, delay: 0.08 }}
+        exit={{ opacity: 0, y: 48, transition: { duration: 0.16, ease } }}
+        transition={{ duration: 0.32, ease: drawer, delay: 0.04 }}
       >
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">

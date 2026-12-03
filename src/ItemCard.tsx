@@ -1,19 +1,18 @@
-import { motion } from 'motion/react'
-import { useRef, useState } from 'react'
+import { motion, type MotionValue } from 'motion/react'
+import { useRef, useState, type PointerEvent as ReactPointerEvent } from 'react'
+import { guessLang, langLabel, useHighlight } from './highlight'
 import { IconFile, IconLink, IconPause, IconPlay } from './icons'
 import { formatTime, hostname, isLight, waveBars } from './kinds'
 import { isGif, useSource } from './media'
 import type { Item } from './types'
 
+export const ease = [0.23, 1, 0.32, 1] as const
+
 export function Wave({ seed, progress = 0, bars = 22, height = 22 }: { seed: string; progress?: number; bars?: number; height?: number }) {
   return (
     <div className="flex items-center gap-[2px] overflow-hidden" style={{ height }} aria-hidden>
       {waveBars(seed, bars).map((h, i) => (
-        <span
-          key={i}
-          className={`w-[3px] flex-none rounded-full transition-colors duration-200 ${i / bars < progress ? 'bg-accent' : 'bg-fg/25'}`}
-          style={{ height: `${h * 100}%` }}
-        />
+        <span key={i} className={`w-[3px] flex-none rounded-full transition-colors duration-150 ${i / bars < progress ? 'bg-accent' : 'bg-fg/25'}`} style={{ height: `${h * 100}%` }} />
       ))}
     </div>
   )
@@ -31,6 +30,7 @@ export function AudioPlayer({ item, large = false }: { item: Item; large?: boole
       <button
         aria-label={playing ? 'Pausar' : `Reproducir ${item.name ?? 'sonido'}`}
         className={`press grid flex-none place-items-center rounded-full border-0 bg-accent text-on-accent ${large ? 'size-20' : 'size-10'}`}
+        onPointerDown={(e) => e.stopPropagation()}
         onClick={(e) => {
           e.stopPropagation()
           const a = ref.current
@@ -60,6 +60,16 @@ export function AudioPlayer({ item, large = false }: { item: Item; large?: boole
   )
 }
 
+/** Código con colores; mientras carga el resaltador se ve en texto plano. */
+export function Code({ code = '', className = '', scroll = false }: { code?: string; className?: string; scroll?: boolean }) {
+  const html = useHighlight(code)
+  return html ? (
+    <div className={`code-html ${scroll ? 'scroll' : ''} ${className}`} dangerouslySetInnerHTML={{ __html: html }} />
+  ) : (
+    <pre className={`m-0 ${scroll ? 'whitespace-pre' : 'whitespace-pre-wrap break-words'} ${className}`}>{code}</pre>
+  )
+}
+
 function VideoThumb({ src }: { src?: string }) {
   const [duration, setDuration] = useState<number>()
   return (
@@ -69,6 +79,41 @@ function VideoThumb({ src }: { src?: string }) {
         <IconPlay size={9} />
         {formatTime(duration) || 'VIDEO'}
       </span>
+    </div>
+  )
+}
+
+export function LinkPreviewCard({ item, large = false }: { item: Item; large?: boolean }) {
+  const p = item.preview
+  const [broken, setBroken] = useState(false)
+  const url = new URL(item.text!)
+  const path = decodeURIComponent(url.pathname + url.search).replace(/^\/$/, '')
+  return (
+    <div>
+      {p?.image && !broken && (
+        <img
+          src={p.image}
+          alt=""
+          loading="lazy"
+          referrerPolicy="no-referrer"
+          draggable={false}
+          onError={() => setBroken(true)}
+          className={`block w-full bg-soft object-cover ${large ? 'aspect-[1.91] rounded-t-3xl' : 'max-h-52 min-h-24'}`}
+        />
+      )}
+      <div className={large ? 'p-6' : 'p-3.5'}>
+        <div className={`flex items-center gap-2 text-muted ${large ? 'text-sm' : 'text-xs'}`}>
+          {p?.icon && !broken ? (
+            <img src={p.icon} alt="" className="size-4 rounded" referrerPolicy="no-referrer" onError={(e) => (e.currentTarget.style.display = 'none')} />
+          ) : (
+            <IconLink size={14} />
+          )}
+          <span className="truncate">{p?.site ?? hostname(item.text)}</span>
+        </div>
+        <div className={`mt-2 break-words font-medium leading-snug ${large ? 'text-xl' : 'line-clamp-3 text-[15px]'}`}>{p?.title ?? (path || hostname(item.text))}</div>
+        {large && p?.description && <p className="mb-0 mt-2 text-[15px] leading-relaxed text-muted">{p.description}</p>}
+        {large && <div className="mt-3 select-text break-all text-sm text-muted">{item.text}</div>}
+      </div>
     </div>
   )
 }
@@ -103,24 +148,12 @@ function Body({ item }: { item: Item }) {
     case 'code':
       return (
         <div className="p-3.5">
-          <div className="mb-1.5 font-mono text-[10px] tracking-[0.1em] text-muted">CÓDIGO</div>
-          <pre className="fade-bottom m-0 max-h-56 overflow-hidden whitespace-pre-wrap break-words font-mono text-[11px] leading-relaxed text-fg/80">{item.text}</pre>
+          <div className="mb-1.5 font-mono text-[10px] uppercase tracking-[0.1em] text-muted">{langLabel(guessLang(item.text ?? ''))}</div>
+          <Code code={item.text} className="fade-bottom max-h-56 overflow-hidden font-mono text-[11px] leading-relaxed" />
         </div>
       )
-    case 'link': {
-      const url = new URL(item.text!)
-      return (
-        <div className="p-3.5">
-          <div className="flex items-center gap-2 text-xs text-muted">
-            <IconLink size={14} />
-            {hostname(item.text)}
-          </div>
-          <div className="mt-2 line-clamp-3 break-words text-[15px] font-medium leading-snug">
-            {decodeURIComponent(url.pathname + url.search).replace(/^\/$/, '') || hostname(item.text)}
-          </div>
-        </div>
-      )
-    }
+    case 'link':
+      return <LinkPreviewCard item={item} />
     case 'audio':
       return <AudioPlayer item={item} />
     default:
@@ -138,33 +171,56 @@ interface Props {
   index: number
   entered: boolean
   fresh: boolean
+  /** Levantada: menú contextual abierto o arrastrándose. */
+  lifted: boolean
+  drag?: { x: MotionValue<number>; y: MotionValue<number> }
   onOpen: () => void
+  onPressStart: (e: ReactPointerEvent<HTMLElement>) => void
+  onMenu: (el: HTMLElement) => void
+  cardRef?: (el: HTMLElement | null) => void
+  style?: React.CSSProperties
 }
 
-const ease = [0.23, 1, 0.32, 1] as const
-
-export function ItemCard({ item, index, entered, fresh, onOpen }: Props) {
+export function ItemCard({ item, index, entered, fresh, lifted, drag, onOpen, onPressStart, onMenu, cardRef, style }: Props) {
   const label = item.name ?? item.text?.slice(0, 60) ?? 'elemento'
   return (
     <motion.article
-      layout="position"
-      initial={entered ? (fresh ? { opacity: 0, y: -40, scale: 0.92 } : { opacity: 0, scale: 0.96 }) : { opacity: 0, y: 14 }}
+      data-card={item.id}
+      layout={drag ? false : 'position'}
+      initial={entered ? (fresh ? { opacity: 0, y: -32, scale: 0.92 } : { opacity: 0, scale: 0.96 }) : { opacity: 0, y: 10 }}
       animate={{ opacity: 1, y: 0, scale: 1 }}
-      exit={{ opacity: 0, scale: 0.9, transition: { duration: 0.24, ease } }}
+      exit={{ opacity: 0, scale: 0.9, transition: { duration: 0.18, ease } }}
       transition={
         entered
-          ? { type: 'spring', duration: 0.5, bounce: fresh ? 0.25 : 0, layout: { duration: 0.35, ease } }
-          : { duration: 0.5, ease, delay: Math.min(index, 14) * 0.04 }
+          ? { type: 'spring', duration: 0.4, bounce: fresh ? 0.28 : 0, layout: { type: 'spring', duration: 0.32, bounce: 0.12 } }
+          : { duration: 0.32, ease, delay: Math.min(index, 12) * 0.025 }
       }
-      className={`relative overflow-hidden rounded-[20px] bg-card transition-shadow duration-[1200ms] ${
-        fresh ? 'shadow-[0_0_0_2px_var(--accent),0_0_0_7px_color-mix(in_srgb,var(--accent)_22%,transparent)]' : 'shadow-[0_0_0_1px_var(--line)]'
-      }`}
+      ref={cardRef}
+      style={{ ...style, zIndex: lifted ? 50 : undefined }}
     >
-      <motion.div layoutId={`media-${item.id}`} className="overflow-hidden rounded-[20px]">
-        <Body item={item} />
+      <motion.div
+        onPointerDown={onPressStart}
+        onContextMenu={(e) => {
+          e.preventDefault()
+          onMenu(e.currentTarget)
+        }}
+        animate={{ scale: lifted ? 1.04 : 1 }}
+        transition={{ type: 'spring', duration: 0.28, bounce: 0.3 }}
+        style={drag ? { x: drag.x, y: drag.y } : undefined}
+        className={`relative overflow-hidden rounded-[20px] bg-card transition-shadow duration-300 ${
+          lifted
+            ? 'shadow-[0_0_0_1px_var(--line),0_24px_48px_rgb(0_0_0/0.45)]'
+            : fresh
+              ? 'shadow-[0_0_0_2px_var(--accent),0_0_0_7px_color-mix(in_srgb,var(--accent)_22%,transparent)] duration-[1200ms]'
+              : 'shadow-[0_0_0_1px_var(--line)]'
+        }`}
+      >
+        <motion.div layoutId={`media-${item.id}`} transition={{ type: 'spring', duration: 0.34, bounce: 0.08 }} className="overflow-hidden rounded-[20px]">
+          <Body item={item} />
+        </motion.div>
+        {fresh && <span className="tag pointer-events-none absolute left-2.5 top-2.5 z-[3] bg-accent text-on-accent">NUEVO</span>}
+        <button className="absolute inset-0 z-[1] block size-full rounded-[20px] border-0 bg-transparent p-0 focus-visible:outline-offset-[-2px]" aria-label={`Abrir ${label}`} onClick={onOpen} />
       </motion.div>
-      {fresh && <span className="tag pointer-events-none absolute left-2.5 top-2.5 z-[3] bg-accent text-on-accent">NUEVO</span>}
-      <button className="absolute inset-0 z-[1] block size-full rounded-[20px] border-0 bg-transparent p-0 focus-visible:outline-offset-[-2px]" aria-label={`Abrir ${label}`} onClick={onOpen} />
     </motion.article>
   )
 }
