@@ -82,7 +82,6 @@ export function BoardHeader({ name, items, filter, onFilter, onOptions }: Props)
 
   const kinds = KIND_ORDER.filter((k) => items.some((i) => i.kind === k))
   const summary = kinds.map((k) => lower(items.filter((i) => i.kind === k).length, k)).join(' · ')
-  const swatches = items.filter((i) => i.kind === 'color').slice(0, 4)
   const iconButton = 'press glass grid size-11 flex-none place-items-center rounded-full p-0 text-fg'
 
   return (
@@ -90,13 +89,6 @@ export function BoardHeader({ name, items, filter, onFilter, onOptions }: Props)
       <header ref={hero} className="relative">
         <Backdrop items={items} />
         <div className="relative mx-auto max-w-6xl px-5 pb-2 pt-[calc(max(14px,env(safe-area-inset-top))+72px)]">
-          {swatches.length > 0 && (
-            <div className="mb-3.5 flex" aria-hidden>
-              {swatches.map((s, i) => (
-                <span key={s.id} className="size-[34px] rounded-[10px] ring-2 ring-bg" style={{ background: s.text, marginLeft: i ? -8 : 0 }} />
-              ))}
-            </div>
-          )}
           <h1 className="m-0 break-words text-[40px] font-semibold leading-none tracking-[-0.04em]">{name}</h1>
           <p className="mb-0 mt-2 text-sm text-fg/75">{summary || 'Todavía vacío'}</p>
           {kinds.length > 1 && (

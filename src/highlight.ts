@@ -10,6 +10,7 @@ const LANGS = {
   sql: 'SQL',
   shellscript: 'Terminal',
   swift: 'Swift',
+  php: 'PHP',
 } as const
 export type Lang = keyof typeof LANGS
 export const langLabel = (l: Lang) => LANGS[l]
@@ -25,6 +26,7 @@ export function guessLang(code: string): Lang {
       /* sigue */
     }
   }
+  if (/^<\?php|\$\w+\s*=.*;\s*$/m.test(t) && /<\?php|->|\becho\b/.test(t)) return 'php'
   if (/^(<!doctype|<\w)/i.test(t) && !/^\s*import\s/m.test(t)) return 'html'
   if (/^\s*(SELECT|INSERT|UPDATE|DELETE|CREATE|WITH)\b/i.test(t)) return 'sql'
   if (/^(\$\s|#!|npm |npx |git |cd |brew |pip |docker |curl )/m.test(t)) return 'shellscript'
@@ -49,6 +51,7 @@ function getHighlighter() {
         import('shiki/dist/langs/sql.mjs'),
         import('shiki/dist/langs/shellscript.mjs'),
         import('shiki/dist/langs/swift.mjs'),
+        import('shiki/dist/langs/php.mjs'),
       ],
       engine: createJavaScriptRegexEngine(),
     })

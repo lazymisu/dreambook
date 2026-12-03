@@ -73,7 +73,6 @@ export function BoardView({ boardId, itemId }: { boardId: string; itemId?: strin
   const hotRef = useRef<string>(undefined)
   menuRef.current = menuFor
   hotRef.current = hot
-  const colorInput = useRef<HTMLInputElement>(null)
   const [dragId, setDragId] = useState<string>()
   const [order, setOrder] = useState<string[]>()
   const press = useRef<Press>(undefined)
@@ -381,9 +380,7 @@ export function BoardView({ boardId, itemId }: { boardId: string; itemId?: strin
     setFan(false)
     if (a === 'write') setPanel('add')
     else if (a === 'upload') pickFiles(fileInput.current)
-    else if (a === 'camera') pickFiles(cameraInput.current)
-    else if (a === 'paste') void pasteFromClipboard()
-    else colorInput.current?.click()
+    else pickFiles(cameraInput.current)
   }
   const pressStart = (item: Item) => (e: ReactPointerEvent<HTMLElement>) => {
     if (e.button !== 0 || overlay) return
@@ -545,15 +542,6 @@ export function BoardView({ boardId, itemId }: { boardId: string; itemId?: strin
 
         <input ref={fileInput} type="file" multiple hidden onChange={onFiles} />
         <input ref={cameraInput} type="file" accept="image/*" capture="environment" hidden onChange={onFiles} />
-        <input
-          ref={colorInput}
-          type="color"
-          aria-hidden
-          tabIndex={-1}
-          className="pointer-events-none fixed bottom-0 left-1/2 size-px opacity-0"
-          defaultValue="#c9b8ff"
-          onChange={(e) => void save([{ kind: 'color', text: e.target.value.toUpperCase() }])}
-        />
 
         <AnimatePresence>
           {menu && (

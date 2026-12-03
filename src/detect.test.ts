@@ -39,3 +39,14 @@ describe('detección de contenido', () => {
     expect(kindFromMime('application/pdf')).toBe('file')
   })
 })
+
+import { guessLang } from './highlight'
+describe('lenguaje del código', () => {
+  it('reconoce algunos lenguajes', () => {
+    expect(guessLang("<?php echo 'Hello World'; ?>")).toBe('php')
+    expect(guessLang('{"a": 1}')).toBe('json')
+    expect(guessLang('.card {\n  color: red;\n}')).toBe('css')
+    expect(guessLang('const a = () => 1;')).toBe('tsx')
+    expect(guessLang('SELECT * FROM users;')).toBe('sql')
+  })
+})

@@ -6,6 +6,7 @@ import { IconClose, IconFile, IconPlus, IconSearch } from './icons'
 import { Wave } from './ItemCard'
 import { hostname, KIND, plural } from './kinds'
 import { useSource } from './media'
+import { Onboarding } from './Onboarding'
 import { fieldBox, primaryButton, Sheet } from './Sheet'
 import type { Item } from './types'
 
@@ -96,6 +97,15 @@ export function Home() {
   const boardMatches = q ? (boards ?? []).filter((b) => b.name.toLowerCase().includes(q)) : (boards ?? [])
 
   if (!boards) return null
+  if (!boards.length)
+    return (
+      <Onboarding
+        onCreate={async (n) => {
+          const board = await createBoard(n)
+          location.hash = board.id
+        }}
+      />
+    )
 
   return (
     <main className="relative min-h-dvh overflow-x-clip pb-[calc(130px+env(safe-area-inset-bottom))]">
@@ -146,23 +156,6 @@ export function Home() {
         )}
       </header>
 
-      {boards.length === 0 && (
-        <motion.section
-          initial={{ opacity: 0, y: 16 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.35, ease, delay: 0.05 }}
-          className="mx-auto max-w-6xl px-5 pt-8"
-        >
-          <div className="grid grid-cols-3 gap-2" aria-hidden>
-            <div className="aspect-[3/4] rounded-2xl bg-[#e8a07a]" />
-            <div className="flex aspect-[3/4] items-end rounded-2xl bg-card p-3 font-mono text-[10px] text-muted">#C9B8FF</div>
-            <div className="aspect-[3/4] rounded-2xl bg-accent" />
-          </div>
-          <p className="mt-6 max-w-md text-[17px] leading-relaxed">
-            Imágenes, GIFs, videos, colores, código, notas, enlaces y sonidos. Copia, pega y queda guardado en tableros.
-          </p>
-        </motion.section>
-      )}
 
       {searching && q && (
         <section className="mx-auto max-w-2xl px-3 pt-4" aria-label="Resultados">
