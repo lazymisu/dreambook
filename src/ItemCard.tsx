@@ -26,10 +26,10 @@ export function AudioPlayer({ item, large = false }: { item: Item; large?: boole
   const [progress, setProgress] = useState(0)
   const [duration, setDuration] = useState<number>()
   return (
-    <div className={`relative z-[2] flex items-center ${large ? 'w-full max-w-md flex-col gap-8' : 'gap-3 p-3.5'}`}>
+    <div className={`flex items-center ${large ? 'relative w-full max-w-md flex-col gap-8' : 'gap-3 p-3.5'}`}>
       <button
         aria-label={playing ? 'Pausar' : `Reproducir ${item.name ?? 'sonido'}`}
-        className={`press grid flex-none place-items-center rounded-full border-0 bg-accent text-on-accent ${large ? 'size-20' : 'size-10'}`}
+        className={`press relative z-[2] grid flex-none place-items-center rounded-full border-0 bg-accent text-on-accent ${large ? 'size-20' : 'size-10'}`}
         onPointerDown={(e) => e.stopPropagation()}
         onClick={(e) => {
           e.stopPropagation()

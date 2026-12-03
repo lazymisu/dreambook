@@ -1,17 +1,20 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { Item } from './types'
 
 /** URL utilizable para el contenido: blob local o la URL remota guardada. */
 export function useSource(item?: Item) {
-  const blob = item?.blob
-  const text = item?.text
+  // Al releer de IndexedDB el Blob es otro objeto aunque sea el mismo archivo: se compara por contenido.
+  const key = item ? `${item.id}|${item.blob?.size ?? ''}|${item.blob?.type ?? ''}|${item.text ?? ''}` : ''
+  const current = useRef(item)
+  current.current = item
   const [url, setUrl] = useState<string>()
   useEffect(() => {
-    if (!blob) return setUrl(text)
-    const objectUrl = URL.createObjectURL(blob)
+    const it = current.current
+    if (!it?.blob) return setUrl(it?.text)
+    const objectUrl = URL.createObjectURL(it.blob)
     setUrl(objectUrl)
     return () => URL.revokeObjectURL(objectUrl)
-  }, [blob, text])
+  }, [key])
   return url
 }
 
@@ -62,4 +65,29 @@ export function usePalette(item: Item, src?: string) {
     }
   }, [kind, src])
   return colors
+}
+
+/** Cantidad de páginas de un PDF (aproximada, sin cargar una librería). */
+export async function pdfPages(blob: Blob): Promise<number | undefined> {
+  if (blob.type !== 'application/pdf' || blob.size > 30_000_000) return undefined
+  const text = new TextDecoder('latin1').decode(await blob.arrayBuffer())
+  const n = text.match(/\/Type\s*\/Page(?![a-z])/g)?.length
+  return n || undefined
+}
+
+export function formatBytes(n?: number) {
+  if (!n) return ''
+  const units = ['B', 'KB', 'MB', 'GB']
+  let i = 0
+  while (n >= 1000 && i < units.length - 1) {
+    n /= 1000
+    i++
+  }
+  return `${n.toLocaleString('es', { maximumFractionDigits: n < 10 && i ? 1 : 0 })} ${units[i]}`
+}
+
+/** Extensión legible: de la URL o del tipo MIME. */
+export function extension(item: { name?: string; text?: string; blob?: Blob }) {
+  const fromName = (item.name ?? item.text ?? '').match(/\.([a-z0-9]{2,5})(?:[?#]|$)/i)?.[1]
+  return (fromName ?? item.blob?.type.split('/')[1]?.replace('jpeg', 'jpg').replace('svg+xml', 'svg') ?? '').toUpperCase()
 }

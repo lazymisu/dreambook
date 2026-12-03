@@ -707,8 +707,15 @@ export function BoardView({ boardId, itemId }: { boardId: string; itemId?: strin
               )
             }
             onShare={(i) => shareItem(i).catch((e: Error) => e.name !== 'AbortError' && show({ text: 'No se pudo compartir' }))}
+            onCopyText={(t) =>
+              navigator.clipboard.writeText(t).then(
+                () => show({ text: `Copiado ${t}` }),
+                () => show({ text: 'No se pudo copiar' }),
+              )
+            }
             onDelete={(i) => void remove(i)}
             onMove={(i) => void startMove(i)}
+            onEdit={(i) => startEdit(i)}
             onSaveColor={(c) => void save([{ kind: 'color', text: c }])}
           />
         )}
