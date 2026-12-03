@@ -6,7 +6,9 @@ PWA de tableros de inspiración: guarda imágenes, GIFs, videos, sonidos, texto,
 - Ctrl+V / Cmd+V dentro de un tablero
 - Arrastrar y soltar
 - Clic derecho en el fondo → Pegar
-- Botones "Pegar" y "Subir archivo" (útiles en móvil)
+- Barra inferior: "Pegar" y "+" (escribir o subir archivo)
+
+Toca una tarjeta para verla completa, copiarla o borrarla.
 
 ## Desarrollo
 ```bash

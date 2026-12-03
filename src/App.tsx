@@ -5,11 +5,13 @@ import type { Board } from './types'
 
 type BoardWithCount = Board & { count: number }
 
-const idFromHash = () => location.hash.slice(1)
+// El hash es #tablero o #tablero/elemento, así "atrás" cierra el detalle.
+const routeFromHash = () => location.hash.slice(1)
 
 export function App() {
   const [boards, setBoards] = useState<BoardWithCount[]>()
-  const [currentId, setCurrentId] = useState(idFromHash)
+  const [route, setRoute] = useState(routeFromHash)
+  const [currentId, itemId] = route.split('/')
   const [name, setName] = useState('')
 
   const refresh = useCallback(async () => {
@@ -20,7 +22,7 @@ export function App() {
   useEffect(() => void refresh(), [refresh, currentId])
 
   useEffect(() => {
-    const onHash = () => setCurrentId(idFromHash())
+    const onHash = () => setRoute(routeFromHash())
     // Evita que soltar un archivo fuera del tablero saque al usuario de la app.
     const block = (e: DragEvent) => e.preventDefault()
     window.addEventListener('hashchange', onHash)
@@ -41,6 +43,7 @@ export function App() {
       <BoardView
         key={current.id}
         board={current}
+        itemId={itemId}
         onBack={() => (location.hash = '')}
         onRename={async () => {
           const next = prompt('Nuevo nombre', current.name)?.trim()

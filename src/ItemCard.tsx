@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import type { Item } from './types'
 
-function useSource(item: Item) {
+export function useSource(item: Item) {
   const [url, setUrl] = useState<string>()
   useEffect(() => {
     if (!item.blob) return setUrl(item.text)
@@ -11,6 +11,8 @@ function useSource(item: Item) {
   }, [item])
   return url
 }
+
+export const canCopy = (item: Item) => !item.blob || item.kind === 'image'
 
 export async function copyItem(item: Item) {
   if (!item.blob) return navigator.clipboard.writeText(item.text ?? '')
@@ -27,7 +29,8 @@ export async function copyItem(item: Item) {
   await navigator.clipboard.write([new ClipboardItem({ 'image/png': png })])
 }
 
-function Content({ item }: { item: Item }) {
+/** `full` es la vista de detalle; sin él se muestra la miniatura de la cuadrícula. */
+export function Content({ item, full = false }: { item: Item; full?: boolean }) {
   const src = useSource(item)
   switch (item.kind) {
     case 'color':
@@ -37,13 +40,20 @@ function Content({ item }: { item: Item }) {
         </div>
       )
     case 'code':
-      return <pre><code>{item.text}</code></pre>
+      return <pre className={full ? undefined : 'excerpt'}><code>{item.text}</code></pre>
     case 'text':
-      return <p className="note">{item.text}</p>
+      return <p className={full ? 'note' : 'note excerpt'}>{item.text}</p>
     case 'image':
       return <img src={src} alt={item.name ?? 'Imagen guardada'} loading="lazy" referrerPolicy="no-referrer" />
     case 'video':
-      return <video src={src} controls playsInline preload="metadata" />
+      return full ? (
+        <video src={src} controls playsInline preload="metadata" />
+      ) : (
+        <div className="video-thumb">
+          <video src={src} muted playsInline preload="metadata" />
+          <span aria-hidden>▶</span>
+        </div>
+      )
     case 'audio':
       return (
         <div className="audio">
@@ -53,36 +63,27 @@ function Content({ item }: { item: Item }) {
       )
     case 'link':
       return (
-        <a className="link" href={item.text} target="_blank" rel="noreferrer">
+        <div className="link">
           <strong>{new URL(item.text!).hostname.replace(/^www\./, '')}</strong>
           <span>{item.text}</span>
-        </a>
+        </div>
       )
     default:
       return (
-        <a className="link" href={src} download={item.name}>
+        <div className="link">
           <strong>{item.name ?? 'Archivo'}</strong>
-          <span>Descargar</span>
-        </a>
+          <span>Archivo</span>
+        </div>
       )
   }
 }
 
-interface Props {
-  item: Item
-  onCopy: () => void
-  onDelete: () => void
-}
-
-export function ItemCard({ item, onCopy, onDelete }: Props) {
-  const canCopy = !item.blob || item.kind === 'image'
+export function ItemCard({ item, onOpen }: { item: Item; onOpen: () => void }) {
+  const label = item.name ?? item.text?.slice(0, 60) ?? 'elemento'
   return (
     <article className="card">
       <Content item={item} />
-      <div className="actions">
-        {canCopy && <button onClick={onCopy}>Copiar</button>}
-        <button onClick={onDelete}>Borrar</button>
-      </div>
+      <button className="card-open" aria-label={`Abrir ${label}`} onClick={onOpen} />
     </article>
   )
 }
