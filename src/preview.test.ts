@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { parsePreview } from '../api/preview'
+import { parsePreview } from './shared/preview'
 
 const base = new URL('https://ejemplo.com/post/1')
 

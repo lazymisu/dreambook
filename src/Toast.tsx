@@ -27,7 +27,7 @@ export function Toast({ toast, onHide, top = false }: { toast?: ToastData; onHid
       role="status"
       aria-live="polite"
       className={`pointer-events-none fixed inset-x-0 z-[70] flex justify-center px-4 ${
-        top ? 'top-[calc(max(14px,env(safe-area-inset-top))+60px)]' : 'bottom-[calc(108px+env(safe-area-inset-bottom))]'
+        top ? 'top-[calc(max(14px,var(--safe-top))+60px)]' : 'bottom-[calc(108px+env(safe-area-inset-bottom))]'
       }`}
     >
       <AnimatePresence mode="popLayout">

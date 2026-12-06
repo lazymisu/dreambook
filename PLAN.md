@@ -1,6 +1,6 @@
 # Plan: Dreambook de escritorio con Tauri, vaults locales y sincronización
 
-**Estado:** Fase 1 hecha · Fases 2–5 pendientes.
+**Estado:** Fases 1 y 2 hechas · Fases 3–5 pendientes.
 
 ## Contexto
 
@@ -46,7 +46,7 @@ Objetivo: separar la UI de IndexedDB sin que cambie el comportamiento.
 
 Verificación: `npm test` y `npm run build` pasan. La PWA se comporta igual (pegar, soltar, reordenar, mover, deshacer, detalle). Se agrega un `store.test.ts` con `fake-indexeddb` que cubre las operaciones de la interfaz y sirve después como suite común para el store del vault.
 
-## Fase 2 — Contenedor Tauri 2
+## Fase 2 — Contenedor Tauri 2 ✅ Hecha
 
 - Correr `npm create tauri-app` / `tauri init` dentro del repo, lo que crea `src-tauri/` (Rust, `tauri.conf.json`, iconos generados desde `public/icon-512.png`). Scripts nuevos: `tauri:dev` y `tauri:build`.
 - **`vite.config.ts`**:
@@ -66,6 +66,14 @@ Verificación: `npm test` y `npm run build` pasan. La PWA se comporta igual (peg
 - **Ventana**: barra de título integrada en macOS (`titleBarStyle: Overlay`) y zona de arrastre en las cabeceras (`data-tauri-drag-region`). Ajustar los `safe-area` de `Home` y `BoardHeader`.
 
 Verificación: `npm run tauri:dev` abre la app usando todavía el store de IDB. Probar pegar imagen, texto y GIF, soltar archivos, ver la vista previa de un enlace y abrir un enlace externo en el navegador.
+
+Notas de lo hecho:
+- Identificador `app.dreambook.desktop`; crate `dreambook` (lib `dreambook_lib`). Los plugins de npm y los crates deben coincidir en major.minor (`@tauri-apps/plugin-http` fijado a `~2.9`, igual que su crate).
+- `--safe-top` (`styles.css`) reemplaza a `env(safe-area-inset-top)`: en macOS con Tauri vale 28 px (clase `titlebar-overlay`) para dejar libres los semáforos. La franja de arrastre es un `div` fijo en `App.tsx`, solo en macOS.
+- `setupPlatform()` (`platform.ts`) manda al navegador del sistema los enlaces `target="_blank"` y `http(s)` de otro origen; `openExternal()` reemplaza a `window.open`.
+- "Pegar" en Tauri prueba primero `navigator.clipboard` y, si falla o viene vacío, el plugin (`readImage` → PNG vía canvas, o `readText`).
+- `api/preview.ts` importa el parser con extensión `.js` porque Vercel ejecuta el ESM compilado sin empaquetar.
+- Probado en macOS: ventana con barra integrada, crear tablero, vista previa de enlace vía plugin http y "Abrir" en el navegador. Falta probar a mano: pegar imagen/GIF con el botón, soltar archivos desde Finder, mover la ventana desde la franja superior, Windows y Linux.
 
 ## Fase 3 — Vaults en carpeta
 

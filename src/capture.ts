@@ -1,4 +1,5 @@
 import { draftFromBlob, draftFromText, parseUrl } from './detect'
+import { isTauri } from './platform'
 import type { Draft } from './types'
 
 /** Al copiar un GIF desde una web llega como PNG estático; recuperamos la URL original. */
@@ -28,6 +29,13 @@ export function draftsFromTransfer(data: DataTransfer): Draft[] {
 
 /** Para "Pegar" desde el menú o el botón (API asíncrona del portapapeles). */
 export async function draftsFromClipboard(): Promise<Draft[]> {
+  if (!isTauri()) return fromWebClipboard()
+  // WKWebView pide un gesto extra y WebKitGTK no lee imágenes: si falla o no trae nada, usamos el plugin.
+  const drafts = await fromWebClipboard().catch(() => [])
+  return drafts.length ? drafts : fromTauriClipboard()
+}
+
+async function fromWebClipboard(): Promise<Draft[]> {
   if (!navigator.clipboard?.read) {
     const draft = draftFromText(await navigator.clipboard.readText())
     return draft ? [draft] : []
@@ -45,4 +53,21 @@ export async function draftsFromClipboard(): Promise<Draft[]> {
     }
   }
   return drafts
+}
+
+/** Respaldo de escritorio: el portapapeles del sistema vía plugin (imagen en RGBA o texto). */
+async function fromTauriClipboard(): Promise<Draft[]> {
+  const { readImage, readText } = await import('@tauri-apps/plugin-clipboard-manager')
+  const image = await readImage().catch(() => null)
+  if (image) {
+    const [{ width, height }, rgba] = await Promise.all([image.size(), image.rgba()])
+    const canvas = document.createElement('canvas')
+    canvas.width = width
+    canvas.height = height
+    canvas.getContext('2d')!.putImageData(new ImageData(new Uint8ClampedArray(rgba), width, height), 0, 0)
+    const png = await new Promise<Blob | null>((ok) => canvas.toBlob(ok, 'image/png'))
+    if (png) return [draftFromBlob(png)]
+  }
+  const draft = draftFromText(await readText().catch(() => ''))
+  return draft ? [draft] : []
 }

@@ -7,6 +7,7 @@ import { IconClose, IconCopy, IconDownload, IconExternal, IconFile, IconMove, Ic
 import { Code, ease, LinkPreviewCard } from './ItemCard'
 import { formatTime, hostname, isLight, KIND, timeAgo, waveBars } from './kinds'
 import { readBlob } from './db'
+import { openExternal } from './platform'
 import { extension, formatBytes, hasContent, isGif, mimeOf, pdfPages, sizeOf, usePalette, useSource } from './media'
 import type { Item } from './types'
 
@@ -501,7 +502,7 @@ export function Detail(props: Props) {
     default:
       actions = [
         canCopy(item) ? primaryButton('Copiar', <IconCopy size={19} />, () => onCopy(item)) : null,
-        hasContent(item) ? download : isUrl ? circle('open', 'Abrir original', <IconExternal />, () => window.open(item.text, '_blank', 'noreferrer')) : null,
+        hasContent(item) ? download : isUrl ? circle('open', 'Abrir original', <IconExternal />, () => void openExternal(item.text!)) : null,
         move,
         del,
       ]
@@ -545,7 +546,7 @@ export function Detail(props: Props) {
       </AnimatePresence>
 
       <motion.div
-        className="absolute inset-x-3.5 top-[max(14px,env(safe-area-inset-top))] flex items-center gap-2"
+        className="absolute inset-x-3.5 top-[max(14px,var(--safe-top))] flex items-center gap-2"
         initial={{ opacity: 0, y: -12 }}
         animate={{ opacity: 1, y: 0 }}
         exit={{ opacity: 0, y: -12, transition: { duration: 0.16 } }}

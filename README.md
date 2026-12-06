@@ -17,6 +17,8 @@ npm install
 npm run dev      # servidor local
 npm test         # tests de detección
 npm run build    # producción en dist/
+npm run tauri:dev    # app de escritorio (Tauri 2; requiere Rust: https://rustup.rs)
+npm run tauri:build  # empaquetar la app de escritorio
 ```
 
 ## Alcance del MVP

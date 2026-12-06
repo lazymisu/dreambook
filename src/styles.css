@@ -38,6 +38,10 @@
 }
 .scope-dark { color: var(--fg); }
 
+/* Margen superior: la muesca en el celular; en macOS (Tauri), la barra de título integrada. */
+:root { --safe-top: env(safe-area-inset-top, 0px); }
+:root.titlebar-overlay { --safe-top: 28px; }
+
 @utility glass {
   background: var(--glass-bg);
   -webkit-backdrop-filter: blur(24px) saturate(170%);

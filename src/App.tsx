@@ -2,6 +2,7 @@ import { AnimatePresence, motion, MotionConfig } from 'motion/react'
 import { useEffect, useState } from 'react'
 import { BoardView } from './BoardView'
 import { Home } from './Home'
+import { isMac, isTauri } from './platform'
 
 // El hash es #tablero o #tablero/elemento, así "atrás" cierra el detalle.
 const routeFromHash = () => location.hash.slice(1)
@@ -30,6 +31,8 @@ export function App() {
 
   return (
     <MotionConfig reducedMotion="user">
+      {/* macOS: franja invisible para mover la ventana desde la barra de título integrada. */}
+      {isTauri() && isMac() && <div data-tauri-drag-region className="fixed inset-x-0 top-0 z-[100] h-[var(--safe-top)]" />}
       <AnimatePresence mode="wait" initial={false}>
         <motion.div
           key={boardId || 'home'}
