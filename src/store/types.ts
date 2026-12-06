@@ -23,4 +23,6 @@ export interface Store {
   sourceUrl(item: Item): Promise<Source | undefined>
   /** Avisa de cambios hechos fuera de esta vista: otra pestaña, el watcher de archivos o la sincronización. */
   subscribe(onChange: () => void): () => void
+  /** Libera recursos (watcher de archivos) al cambiar de store. */
+  close?(): void
 }

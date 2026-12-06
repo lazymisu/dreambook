@@ -1,6 +1,6 @@
 # Plan: Dreambook de escritorio con Tauri, vaults locales y sincronización
 
-**Estado:** Fases 1 y 2 hechas · Fases 3–5 pendientes.
+**Estado:** Fases 1, 2 y 3 hechas · Fases 4–5 pendientes.
 
 ## Contexto
 
@@ -75,7 +75,7 @@ Notas de lo hecho:
 - `api/preview.ts` importa el parser con extensión `.js` porque Vercel ejecuta el ESM compilado sin empaquetar.
 - Probado en macOS: ventana con barra integrada, crear tablero, vista previa de enlace vía plugin http y "Abrir" en el navegador. Falta probar a mano: pegar imagen/GIF con el botón, soltar archivos desde Finder, mover la ventana desde la franja superior, Windows y Linux.
 
-## Fase 3 — Vaults en carpeta
+## Fase 3 — Vaults en carpeta ✅ Hecha
 
 **Formato en disco** (legible, un archivo por cosa para que la sincronización sea simple):
 
@@ -112,6 +112,19 @@ Los colores y enlaces viven solo en su `.meta/<id>.json`. Los ids son estables, 
 Verificación:
 - La suite de `store.test.ts` corre también contra `VaultStore`, con un fs simulado o una carpeta temporal en Tauri.
 - Manual: crear un vault y guardar cada tipo. Abrir la carpeta en Finder y ver los archivos con su nombre. Soltar una imagen en la carpeta desde fuera y comprobar que aparece en el tablero. Renombrar un tablero, reabrir la app y que todo se mantenga. Exportar desde la web, abrir en el escritorio y comparar.
+
+Notas de lo hecho:
+- **Archivos**: `store/fs.ts` define `VaultFs` (rutas relativas con "/") y `memoryFs()`; `store/tauriFs.ts` lo implementa con `plugin-fs`; `store/vault.ts` es el `VaultStore`. La suite común vive en `store/suite.ts` y corre contra IDB y contra el vault en memoria (`vault.test.ts`).
+- **Formato real**: en `.meta/<id>.json`, `file` es relativo a la carpeta del tablero; en memoria `item.file` es relativo al vault. Las notas y el código guardan su texto en el archivo (`.md` / extensión de `guessLang`) y en memoria no exponen `file`, para que la UI no los trate como binarios. Editar una nota reescribe el archivo sin renombrarlo.
+- **Papelera**: borrar mueve el contenido y su `.meta` a `.dreambook/trash/`; deshacer lo devuelve. Un tablero borrado se mueve a `.dreambook/trash/boards/<id>/`. Todavía no se vacía sola.
+- **Adopción**: una subcarpeta sin `.board.json` pasa a ser tablero, y un archivo sin `.meta` se suma con su tipo por extensión. Si el archivo de un `.meta` desaparece, el elemento queda como lápida.
+- **Watcher**: con espera de 300 ms; ignora las escrituras propias de los últimos 2 s (y los temporales `.*.tmp`) y, si queda algo, recarga el índice entero y avisa con `subscribe`. Las operaciones del store van en fila para que la recarga no se cruce con una escritura.
+- **Rust** (`src-tauri/src/vault.rs`): `write_atomic` (cuerpo binario, ruta en el encabezado `path`), `hash_file` y `allow_vault`, que habilita el protocolo `asset` para una carpeta que el alcance de fs ya permite. Los tres rechazan rutas fuera del alcance.
+- **Permisos**: `fs:read-all`, `fs:write-all`, `fs:allow-watch/unwatch` sin rutas fijas; las carpetas se habilitan al elegirlas en el diálogo (`recursive: true`) y `persisted-scope` (con la feature `protocol-asset`) las recuerda. `requireLiteralLeadingDot: false` en fs y en el protocolo asset para poder leer `.dreambook` y `.meta`.
+- **UI**: `Vaults.tsx` (lanzador), `vaultManager.ts` (recientes en `plugin-store`, abrir, crear), `Library.tsx` (hoja que se abre desde la etiqueta de `Home`: Finder, importar, exportar, cambiar de vault; en la web, "Este navegador" con exportar). Al iniciar se abre el último vault.
+- **Exportar/importar** (`transfer.ts`, con `fflate`): se copia el store activo a un vault en memoria y se comprime; importar descomprime a memoria y copia al store activo conservando ids (importar dos veces no duplica). En escritorio se guarda con el diálogo del sistema.
+- No hecho: `FsAccessVaultStore` para la web (opcional en el plan) e "Importar…" desde una carpeta (solo .zip).
+- Probado en macOS: abrir una carpeta con archivos y adoptarla, ver imágenes vía protocolo asset (también tras reiniciar), archivos y carpetas nuevos desde fuera aparecen solos, crear nota (queda como `.md`), renombrar tablero (renombra la carpeta y sanea `:`), borrar y deshacer. En la web: hoja "Este navegador" y exportar. Falta probar: crear un vault nuevo con el diálogo, importar un .zip en escritorio, Windows y Linux.
 
 ## Fase 4 — Protocolo y motor de sincronización
 

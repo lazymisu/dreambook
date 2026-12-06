@@ -1,5 +1,7 @@
 // Contenedor de escritorio de Dreambook. La lógica vive en el frontend (src/);
-// aquí solo se registran los plugins que usa.
+// aquí se registran los plugins y los comandos mínimos de los vaults.
+mod vault;
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
   let builder = tauri::Builder::default()
@@ -16,6 +18,7 @@ pub fn run() {
   let builder = builder.plugin(tauri_plugin_window_state::Builder::new().build());
 
   builder
+    .invoke_handler(tauri::generate_handler![vault::write_atomic, vault::hash_file, vault::allow_vault])
     .setup(|app| {
       if cfg!(debug_assertions) {
         app.handle().plugin(
