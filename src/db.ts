@@ -1,22 +1,33 @@
-import { openDB, type DBSchema } from 'idb'
+// Fachada de datos: la lógica de la app (orden, borrado suave, deshacer) sobre el store activo.
+// El store guarda y lee; aquí se decide qué se guarda. Así IndexedDB y la carpeta de un vault se comportan igual.
+import { idbStore } from './store/idb'
+import type { Source, Store } from './store/types'
 import type { Board, Draft, Item } from './types'
 
-interface Schema extends DBSchema {
-  boards: { key: string; value: Board }
-  items: { key: string; value: Item; indexes: { boardId: string } }
-}
+let store: Store = idbStore()
 
-const db = openDB<Schema>('dreambook', 1, {
-  upgrade(d) {
-    d.createObjectStore('boards', { keyPath: 'id' })
-    d.createObjectStore('items', { keyPath: 'id' }).createIndex('boardId', 'boardId')
-  },
-})
+/** Cambia el store activo (p. ej. al abrir un vault en escritorio). */
+export function setStore(next: Store) {
+  store = next
+}
 
 const id = () => `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 9)}`
 const newestFirst = (a: { createdAt: number }, b: { createdAt: number }) => b.createdAt - a.createdAt
 export const position = (i: Item) => i.pos ?? i.createdAt
 const byPosition = (a: Item, b: Item) => position(b) - position(a)
+const alive = <T extends { deletedAt?: number }>(x: T) => !x.deletedAt
+
+/** Versión sin lápida y con la fecha de cambio al día. */
+function touched<T extends { deletedAt?: number; updatedAt?: number }>(x: T): T {
+  const { deletedAt: _, ...rest } = x
+  return { ...rest, updatedAt: Date.now() } as T
+}
+
+/** Lápida de un elemento: sin el binario, para no ocupar espacio. El objeto original sirve para deshacer. */
+function tombstone(item: Item, at: number): Item {
+  const { blob: _, ...rest } = item
+  return { ...rest, deletedAt: at, updatedAt: at }
+}
 
 export interface BoardSummary extends Board {
   count: number
@@ -25,15 +36,16 @@ export interface BoardSummary extends Board {
 }
 
 export async function listBoards() {
-  return (await (await db).getAll('boards')).sort(newestFirst)
+  return (await store.listBoards()).filter(alive).sort(newestFirst)
 }
 
 export async function getBoard(boardId: string) {
-  return (await db).get('boards', boardId)
+  const board = await store.getBoard(boardId)
+  return board && alive(board) ? board : undefined
 }
 
 export async function listAllItems() {
-  return (await (await db).getAll('items')).sort(newestFirst)
+  return (await store.listItems()).filter(alive).sort(newestFirst)
 }
 
 /** Tableros con su cantidad y los 4 elementos más recientes, ordenados por actividad. */
@@ -48,58 +60,76 @@ export async function boardSummaries(): Promise<BoardSummary[]> {
 }
 
 export async function createBoard(name: string) {
-  const board: Board = { id: id(), name, createdAt: Date.now() }
-  await (await db).add('boards', board)
+  const now = Date.now()
+  const board: Board = { id: id(), name, createdAt: now, updatedAt: now }
+  await store.putBoard(board)
   return board
 }
 
 export async function renameBoard(board: Board, name: string) {
-  await (await db).put('boards', { id: board.id, createdAt: board.createdAt, name })
+  const current = (await store.getBoard(board.id)) ?? board
+  await store.putBoard(touched({ ...current, name }))
 }
 
 export async function deleteBoard(boardId: string) {
-  const tx = (await db).transaction(['boards', 'items'], 'readwrite')
-  const keys = await tx.objectStore('items').index('boardId').getAllKeys(boardId)
-  await Promise.all([...keys.map((k) => tx.objectStore('items').delete(k)), tx.objectStore('boards').delete(boardId), tx.done])
+  const board = await store.getBoard(boardId)
+  if (!board) return
+  const now = Date.now()
+  const items = (await store.listItems(boardId)).filter(alive)
+  await store.putItems(items.map((i) => tombstone(i, now)))
+  await store.putBoard({ ...board, deletedAt: now, updatedAt: now })
 }
 
 export async function listItems(boardId: string) {
-  return (await (await db).getAllFromIndex('items', 'boardId', boardId)).sort(byPosition)
+  return (await store.listItems(boardId)).filter(alive).sort(byPosition)
 }
 
 export async function addItems(boardId: string, drafts: Draft[]) {
   const now = Date.now()
   const top = Math.max(now, ...(await listItems(boardId)).map((i) => position(i) + 1))
   // El primero queda arriba del todo.
-  const items: Item[] = drafts.map((d, i) => ({ ...d, id: id(), boardId, createdAt: now - i, pos: top + drafts.length - i }))
-  const tx = (await db).transaction('items', 'readwrite')
-  await Promise.all([...items.map((item) => tx.store.add(item)), tx.done])
+  const items: Item[] = drafts.map((d, i) => ({
+    ...d,
+    ...(d.blob ? { mime: d.blob.type, size: d.blob.size } : {}),
+    id: id(),
+    boardId,
+    createdAt: now - i,
+    updatedAt: now,
+    pos: top + drafts.length - i,
+  }))
+  await store.putItems(items)
   // Pide al navegador no desalojar los datos si falta espacio.
   void navigator.storage?.persist?.()
   return items
 }
 
+/** Vuelve a guardar elementos tal como estaban (deshacer un borrado). */
 export async function restoreItems(items: Item[]) {
-  const tx = (await db).transaction('items', 'readwrite')
-  await Promise.all([...items.map((item) => tx.store.put(item)), tx.done])
+  await store.putItems(items.map(touched))
 }
 
 export async function moveItem(item: Item, boardId: string) {
-  await (await db).put('items', { ...item, boardId })
+  await store.putItems([touched({ ...item, boardId })])
 }
 
 export async function updateItem(item: Item) {
-  await (await db).put('items', item)
+  await store.putItems([touched(item)])
 }
 
 /** Guarda un nuevo orden reutilizando las posiciones que ya ocupaban esos elementos. */
 export async function reorder(ordered: Item[]) {
   const slots = ordered.map(position).sort((a, b) => b - a)
-  const changed = ordered.filter((it, k) => position(it) !== slots[k]).map((it) => ({ ...it, pos: slots[ordered.indexOf(it)] }))
-  await restoreItems(changed)
+  const changed = ordered.filter((it, k) => position(it) !== slots[k]).map((it) => touched({ ...it, pos: slots[ordered.indexOf(it)] }))
+  await store.putItems(changed)
 }
 
 export async function deleteItems(ids: string[]) {
-  const tx = (await db).transaction('items', 'readwrite')
-  await Promise.all([...ids.map((k) => tx.store.delete(k)), tx.done])
+  const wanted = new Set(ids)
+  const now = Date.now()
+  const items = (await store.listItems()).filter((i) => wanted.has(i.id) && alive(i))
+  await store.putItems(items.map((i) => tombstone(i, now)))
 }
+
+export const readBlob = (item: Item) => store.readBlob(item)
+export const sourceUrl = (item: Item): Promise<Source | undefined> => store.sourceUrl(item)
+export const subscribe = (onChange: () => void) => store.subscribe(onChange)

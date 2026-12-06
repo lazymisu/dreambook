@@ -1,7 +1,7 @@
 import { AnimatePresence, motion } from 'motion/react'
 import { useEffect, useMemo, useState } from 'react'
 import { itemTitle } from './actions'
-import { boardSummaries, createBoard, listAllItems, type BoardSummary } from './db'
+import { boardSummaries, createBoard, listAllItems, subscribe, type BoardSummary } from './db'
 import { IconClose, IconFile, IconPlus, IconSearch } from './icons'
 import { Wave } from './ItemCard'
 import { hostname, KIND, plural } from './kinds'
@@ -83,7 +83,12 @@ export function Home() {
   const [query, setQuery] = useState('')
   const [all, setAll] = useState<Item[]>([])
 
-  useEffect(() => void boardSummaries().then(setBoards), [])
+  useEffect(() => {
+    const load = () => void boardSummaries().then(setBoards)
+    load()
+    // Cambios hechos en otra pestaña, por el watcher de la carpeta o por la sincronización.
+    return subscribe(load)
+  }, [])
   useEffect(() => {
     if (searching) void listAllItems().then(setAll)
   }, [searching])

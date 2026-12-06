@@ -6,7 +6,8 @@ import { guessLang, langLabel } from './highlight'
 import { IconClose, IconCopy, IconDownload, IconExternal, IconFile, IconMove, IconPause, IconPencil, IconPlay, IconShare, IconTrash } from './icons'
 import { Code, ease, LinkPreviewCard } from './ItemCard'
 import { formatTime, hostname, isLight, KIND, timeAgo, waveBars } from './kinds'
-import { extension, formatBytes, isGif, pdfPages, usePalette, useSource } from './media'
+import { readBlob } from './db'
+import { extension, formatBytes, hasContent, isGif, mimeOf, pdfPages, sizeOf, usePalette, useSource } from './media'
 import type { Item } from './types'
 
 const shared = { type: 'spring', duration: 0.34, bounce: 0.08 } as const
@@ -270,8 +271,15 @@ function TextStage({ item, layoutId, scrollRef }: { item: Item; layoutId?: strin
 function FileStage({ item, layoutId }: { item: Item; layoutId?: string }) {
   const [pages, setPages] = useState<number>()
   useEffect(() => {
-    if (item.blob) void pdfPages(item.blob).then(setPages)
-  }, [item.blob])
+    setPages(undefined)
+    // Solo PDFs razonables: contar páginas obliga a leer el archivo entero.
+    if (mimeOf(item) !== 'application/pdf' || (sizeOf(item) ?? 0) > 30_000_000) return
+    let alive = true
+    void readBlob(item).then((blob) => blob && pdfPages(blob)).then((n) => alive && setPages(n || undefined), () => {})
+    return () => {
+      alive = false
+    }
+  }, [item])
   const ext = extension(item)
   return (
     <div className="absolute inset-x-6 flex flex-col items-center justify-center" style={{ top: TOP, bottom: BOTTOM }}>
@@ -281,7 +289,7 @@ function FileStage({ item, layoutId }: { item: Item; layoutId?: string }) {
       </motion.div>
       <div className="mt-6 max-w-full truncate text-xl font-semibold">{item.name ?? 'Archivo'}</div>
       <div className="mt-1 text-sm text-white/70">
-        {[formatBytes(item.blob?.size), pages && (pages === 1 ? '1 página' : `${pages} páginas`)].filter(Boolean).join(' · ')}
+        {[formatBytes(sizeOf(item)), pages && (pages === 1 ? '1 página' : `${pages} páginas`)].filter(Boolean).join(' · ')}
       </div>
     </div>
   )
@@ -427,8 +435,8 @@ export function Detail(props: Props) {
   const words = item.text?.trim().split(/\s+/).length ?? 0
   const pill: string =
     item.kind === 'image' ? `${item.name ?? KIND.image.one} · ${timeAgo(item.createdAt)}`
-    : item.kind === 'video' ? [item.name ?? KIND.video.one, formatBytes(item.blob?.size)].filter(Boolean).join(' · ')
-    : item.kind === 'audio' ? [formatBytes(item.blob?.size), timeAgo(item.createdAt)].filter(Boolean).join(' · ')
+    : item.kind === 'video' ? [item.name ?? KIND.video.one, formatBytes(sizeOf(item))].filter(Boolean).join(' · ')
+    : item.kind === 'audio' ? [formatBytes(sizeOf(item)), timeAgo(item.createdAt)].filter(Boolean).join(' · ')
     : item.kind === 'text' ? `${words === 1 ? '1 palabra' : `${words} palabras`} · ${timeAgo(item.createdAt)}`
     : item.kind === 'code' ? `${langLabel(guessLang(item.text ?? ''))} · ${timeAgo(item.createdAt)}`
     : `${KIND[item.kind].one} · ${timeAgo(item.createdAt)}`
@@ -436,13 +444,13 @@ export function Detail(props: Props) {
     KIND[item.kind].one,
     ext,
     dims,
-    formatBytes(item.blob?.size),
+    formatBytes(sizeOf(item)),
     item.kind === 'link' ? hostname(item.text) : undefined,
   ].filter(Boolean).join(' · ')
 
   // Isla: acción principal del tipo + círculos.
   const orb = 'press glass grid size-14 flex-none place-items-center rounded-full p-0 text-white'
-  const download = item.blob ? (
+  const download = hasContent(item) ? (
     <a key="dl" className={orb} aria-label="Descargar" href={src} download={item.name ?? `dreambook-${item.kind}`}>
       <IconDownload />
     </a>
@@ -483,7 +491,7 @@ export function Detail(props: Props) {
       break
     case 'video':
     case 'audio':
-      actions = item.blob
+      actions = hasContent(item)
         ? [<a key="dl" className="press flex h-14 items-center gap-2 rounded-full bg-[#f4f2f7] px-[22px] text-base font-semibold text-[#09090c] no-underline" href={src} download={item.name ?? `dreambook-${item.kind}`}><IconDownload size={19} />Descargar</a>, move, del]
         : [openLink('Abrir', item.text), move, del]
       break
@@ -493,7 +501,7 @@ export function Detail(props: Props) {
     default:
       actions = [
         canCopy(item) ? primaryButton('Copiar', <IconCopy size={19} />, () => onCopy(item)) : null,
-        item.blob ? download : isUrl ? circle('open', 'Abrir original', <IconExternal />, () => window.open(item.text, '_blank', 'noreferrer')) : null,
+        hasContent(item) ? download : isUrl ? circle('open', 'Abrir original', <IconExternal />, () => window.open(item.text, '_blank', 'noreferrer')) : null,
         move,
         del,
       ]
