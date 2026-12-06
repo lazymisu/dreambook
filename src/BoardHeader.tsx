@@ -88,7 +88,7 @@ export function BoardHeader({ name, items, filter, onFilter, onOptions }: Props)
     <>
       <header ref={hero} className="relative">
         <Backdrop items={items} />
-        <div className="relative mx-auto max-w-6xl px-5 pb-2 pt-[calc(max(14px,env(safe-area-inset-top))+72px)]">
+        <div className="relative mx-auto max-w-6xl px-5 pb-2 pt-[calc(max(14px,var(--safe-top))+72px)]">
           <h1 className="m-0 break-words text-[40px] font-semibold leading-none tracking-[-0.04em]">{name}</h1>
           <p className="mb-0 mt-2 text-sm text-fg/75">{summary || 'Todavía vacío'}</p>
           {kinds.length > 1 && (
@@ -108,7 +108,7 @@ export function BoardHeader({ name, items, filter, onFilter, onOptions }: Props)
           transition={{ duration: 0.2 }}
           aria-hidden
         />
-        <div className="relative mx-auto max-w-6xl px-3 pt-[max(12px,env(safe-area-inset-top))]">
+        <div className="relative mx-auto max-w-6xl px-3 pt-[max(12px,var(--safe-top))]">
           <div className="flex items-center gap-2">
             <a href="#" aria-label="Volver a los tableros" className={`${iconButton} pointer-events-auto`}>
               <IconBack size={18} />

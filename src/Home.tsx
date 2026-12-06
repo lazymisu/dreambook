@@ -116,7 +116,7 @@ export function Home() {
     <main className="relative min-h-dvh overflow-x-clip pb-[calc(130px+env(safe-area-inset-bottom))]">
       <div className="pointer-events-none absolute -right-28 -top-36 size-80 rounded-full bg-accent opacity-25 blur-[90px]" aria-hidden />
 
-      <header className="relative mx-auto max-w-6xl px-5 pt-[max(24px,env(safe-area-inset-top))]">
+      <header className="relative mx-auto max-w-6xl px-5 pt-[max(24px,var(--safe-top))]">
         <div className="flex h-11 items-center justify-between gap-3">
           <AnimatePresence mode="popLayout" initial={false}>
             {searching ? (
