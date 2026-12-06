@@ -2,15 +2,18 @@ import { AnimatePresence, motion } from 'motion/react'
 import { useEffect, useMemo, useState } from 'react'
 import { itemTitle } from './actions'
 import { boardSummaries, createBoard, listAllItems, subscribe, type BoardSummary } from './db'
-import { IconClose, IconFile, IconPlus, IconSearch } from './icons'
+import { IconChevronDown, IconClose, IconFile, IconPlus, IconSearch } from './icons'
 import { Wave } from './ItemCard'
 import { hostname, KIND, plural } from './kinds'
 import { useSource } from './media'
+import { Library } from './Library'
 import { Onboarding } from './Onboarding'
 import { fieldBox, primaryButton, Sheet } from './Sheet'
+import { Toast, useToast } from './Toast'
 import type { Item } from './types'
 
 const ease = [0.23, 1, 0.32, 1] as const
+const vaultLabel = (path: string) => path.split(/[\\/]/).filter(Boolean).pop() ?? 'Vault'
 
 function CoverCell({ item, className = '' }: { item: Item; className?: string }) {
   const src = useSource(item)
@@ -75,8 +78,16 @@ function SearchResult({ item, board }: { item: Item; board?: string }) {
   )
 }
 
-export function Home() {
+interface Props {
+  /** Ruta del vault abierto (escritorio); en la web no hay. */
+  vault?: string
+  onLeaveVault?: () => void
+}
+
+export function Home({ vault, onLeaveVault }: Props) {
   const [boards, setBoards] = useState<BoardSummary[]>()
+  const [library, setLibrary] = useState(false)
+  const { toast, show, hide } = useToast()
   const [creating, setCreating] = useState(false)
   const [name, setName] = useState('')
   const [searching, setSearching] = useState(false)
@@ -104,12 +115,28 @@ export function Home() {
   if (!boards) return null
   if (!boards.length)
     return (
-      <Onboarding
-        onCreate={async (n) => {
-          const board = await createBoard(n)
-          location.hash = board.id
-        }}
-      />
+      <>
+        <Onboarding
+          onCreate={async (n) => {
+            const board = await createBoard(n)
+            location.hash = board.id
+          }}
+        />
+        {/* En un vault vacío también se puede cambiar de vault o importar una copia. */}
+        {vault && (
+          <>
+            <button
+              className="press fixed left-3 top-[max(12px,var(--safe-top))] z-10 flex h-9 items-center gap-1.5 rounded-full border-0 bg-transparent px-3 font-mono text-xs uppercase tracking-[0.14em] text-muted hover:bg-soft hover:text-fg"
+              onClick={() => setLibrary(true)}
+            >
+              {vaultLabel(vault)}
+              <IconChevronDown size={14} />
+            </button>
+            <Library open={library} onClose={() => setLibrary(false)} vault={vault} onLeaveVault={onLeaveVault} notify={(text) => show({ text })} />
+            <Toast toast={toast} onHide={hide} />
+          </>
+        )}
+      </>
     )
 
   return (
@@ -133,9 +160,18 @@ export function Home() {
                 />
               </motion.div>
             ) : (
-              <motion.span key="label" className="font-mono text-xs tracking-[0.14em] text-muted" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0, transition: { duration: 0.08 } }}>
-                DREAMBOOK
-              </motion.span>
+              <motion.button
+                key="label"
+                aria-label={vault ? 'Opciones del vault' : 'Dónde se guarda'}
+                className="press -ml-2 flex h-9 min-w-0 items-center gap-1.5 rounded-full border-0 bg-transparent px-2 font-mono text-xs uppercase tracking-[0.14em] text-muted hover:bg-soft hover:text-fg"
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0, transition: { duration: 0.08 } }}
+                onClick={() => setLibrary(true)}
+              >
+                <span className="truncate">{vault ? vaultLabel(vault) : 'Dreambook'}</span>
+                <IconChevronDown size={14} />
+              </motion.button>
             )}
           </AnimatePresence>
           {boards.length > 0 && (
@@ -220,6 +256,9 @@ export function Home() {
           </div>
         </div>
       </motion.div>
+
+      <Library open={library} onClose={() => setLibrary(false)} vault={vault} onLeaveVault={onLeaveVault} notify={(text) => show({ text })} />
+      <Toast toast={toast} onHide={hide} />
 
       <Sheet open={creating} onClose={() => setCreating(false)} title="Nuevo tablero">
         <form

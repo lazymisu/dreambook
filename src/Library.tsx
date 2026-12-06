@@ -1,0 +1,110 @@
+// Hoja de la biblioteca: dónde se guarda todo. En escritorio, el vault (Finder, importar, cambiar);
+// en la web, "Este navegador" con la opción de exportar todo para abrirlo en el escritorio.
+import { useState } from 'react'
+import { IconDownload, IconFolder, IconMove, IconUpload } from './icons'
+import { plural } from './kinds'
+import { isMac } from './platform'
+import { Sheet, sheetRow } from './Sheet'
+
+interface Props {
+  open: boolean
+  onClose: () => void
+  /** Ruta del vault abierto (escritorio). */
+  vault?: string
+  onLeaveVault?: () => void
+  notify: (text: string) => void
+}
+
+const counts = (r: { boards: number; items: number }) => `${plural(r.boards, 'tablero', 'tableros')} y ${plural(r.items, 'referencia', 'referencias')}`
+
+export function Library({ open, onClose, vault, onLeaveVault, notify }: Props) {
+  const [busy, setBusy] = useState(false)
+
+  const task = async (run: () => Promise<string | void>) => {
+    if (busy) return
+    setBusy(true)
+    try {
+      const done = await run()
+      if (done) notify(done)
+      onClose()
+    } catch (e) {
+      notify(e instanceof Error ? e.message : 'Algo salió mal')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const exportAll = () =>
+    task(async () => {
+      const { download, exportZip } = await import('./transfer')
+      const zip = await exportZip()
+      if (!vault) {
+        download(zip.blob, zip.name)
+        return `Exporté ${counts(zip)}`
+      }
+      // En el webview de escritorio las descargas no siempre funcionan: se guarda con el diálogo del sistema.
+      const [{ save }, { writeFile }] = await Promise.all([import('@tauri-apps/plugin-dialog'), import('@tauri-apps/plugin-fs')])
+      const path = await save({ title: 'Exportar copia', defaultPath: zip.name, filters: [{ name: 'Copia de Dreambook', extensions: ['zip'] }] })
+      if (!path) return
+      await writeFile(path, new Uint8Array(await zip.blob.arrayBuffer()))
+      return `Exporté ${counts(zip)}`
+    })
+
+  const importCopy = () =>
+    task(async () => {
+      const { open: pick } = await import('@tauri-apps/plugin-dialog')
+      const path = await pick({ title: 'Importar copia de Dreambook', filters: [{ name: 'Copia de Dreambook', extensions: ['zip'] }] })
+      if (typeof path !== 'string') return
+      const [{ readFile }, { importZip }] = await Promise.all([import('@tauri-apps/plugin-fs'), import('./transfer')])
+      return `Importé ${counts(await importZip(await readFile(path)))}`
+    })
+
+  if (!vault)
+    return (
+      <Sheet open={open} onClose={onClose} title="Este navegador">
+        <p className="mb-4 mt-0 text-[15px] leading-relaxed text-muted">
+          Todo se guarda en este navegador. Exporta una copia para respaldarla o abrirla en Dreambook de escritorio.
+        </p>
+        <button className={sheetRow} disabled={busy} onClick={() => void exportAll()}>
+          <IconDownload size={19} />
+          <span className="flex-1">{busy ? 'Preparando copia…' : 'Exportar todo (.zip)'}</span>
+        </button>
+      </Sheet>
+    )
+
+  const name = vault.split(/[\\/]/).filter(Boolean).pop()
+  return (
+    <Sheet open={open} onClose={onClose} title={name ?? 'Vault'} aside="Vault">
+      <div className="flex flex-col gap-2">
+        <button
+          className={sheetRow}
+          onClick={() => {
+            void import('./vaultManager').then((v) => v.revealVault(vault))
+            onClose()
+          }}
+        >
+          <IconFolder size={19} />
+          <span className="flex-1">{isMac() ? 'Mostrar en el Finder' : 'Mostrar en el explorador'}</span>
+        </button>
+        <button className={sheetRow} disabled={busy} onClick={() => void importCopy()}>
+          <IconUpload size={19} />
+          <span className="flex-1">{busy ? 'Importando…' : 'Importar copia (.zip)…'}</span>
+        </button>
+        <button className={sheetRow} disabled={busy} onClick={() => void exportAll()}>
+          <IconDownload size={19} />
+          <span className="flex-1">Exportar copia (.zip)</span>
+        </button>
+        <button
+          className={sheetRow}
+          onClick={() => {
+            onClose()
+            onLeaveVault?.()
+          }}
+        >
+          <IconMove size={19} />
+          <span className="flex-1">Cambiar de vault</span>
+        </button>
+      </div>
+    </Sheet>
+  )
+}

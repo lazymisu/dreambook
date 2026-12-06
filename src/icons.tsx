@@ -43,3 +43,5 @@ export const IconPlay = ({ size = 14 }: P) => (
 export const IconPause = ({ size = 14 }: P) => (
   <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="4.5" width="4" height="15" rx="1" /><rect x="14" y="4.5" width="4" height="15" rx="1" /></svg>
 )
+export const IconFolder = ({ size }: P) => <Icon size={size}><path d="M3 6.5A1.5 1.5 0 0 1 4.5 5H9l2 2.5h8.5A1.5 1.5 0 0 1 21 9v9.5a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 18.5z" /></Icon>
+export const IconChevronDown = ({ size }: P) => <Icon size={size} stroke={2.2}><path d="m6 9 6 6 6-6" /></Icon>

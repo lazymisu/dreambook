@@ -4,11 +4,15 @@ import { idbStore } from './store/idb'
 import type { Source, Store } from './store/types'
 import type { Board, Draft, Item } from './types'
 
-let store: Store = idbStore()
+// IndexedDB se abre recién al usarlo: en escritorio el store es el de la carpeta del vault.
+let active: Store | undefined
+const store = () => (active ??= idbStore())
 
-/** Cambia el store activo (p. ej. al abrir un vault en escritorio). */
+/** Cambia el store activo (p. ej. al abrir un vault en escritorio). Las vistas se vuelven a montar (ver App). */
 export function setStore(next: Store) {
-  store = next
+  if (next === active) return
+  active?.close?.()
+  active = next
 }
 
 const id = () => `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 9)}`
@@ -36,16 +40,16 @@ export interface BoardSummary extends Board {
 }
 
 export async function listBoards() {
-  return (await store.listBoards()).filter(alive).sort(newestFirst)
+  return (await store().listBoards()).filter(alive).sort(newestFirst)
 }
 
 export async function getBoard(boardId: string) {
-  const board = await store.getBoard(boardId)
+  const board = await store().getBoard(boardId)
   return board && alive(board) ? board : undefined
 }
 
 export async function listAllItems() {
-  return (await store.listItems()).filter(alive).sort(newestFirst)
+  return (await store().listItems()).filter(alive).sort(newestFirst)
 }
 
 /** Tableros con su cantidad y los 4 elementos más recientes, ordenados por actividad. */
@@ -62,26 +66,26 @@ export async function boardSummaries(): Promise<BoardSummary[]> {
 export async function createBoard(name: string) {
   const now = Date.now()
   const board: Board = { id: id(), name, createdAt: now, updatedAt: now }
-  await store.putBoard(board)
+  await store().putBoard(board)
   return board
 }
 
 export async function renameBoard(board: Board, name: string) {
-  const current = (await store.getBoard(board.id)) ?? board
-  await store.putBoard(touched({ ...current, name }))
+  const current = (await store().getBoard(board.id)) ?? board
+  await store().putBoard(touched({ ...current, name }))
 }
 
 export async function deleteBoard(boardId: string) {
-  const board = await store.getBoard(boardId)
+  const board = await store().getBoard(boardId)
   if (!board) return
   const now = Date.now()
-  const items = (await store.listItems(boardId)).filter(alive)
-  await store.putItems(items.map((i) => tombstone(i, now)))
-  await store.putBoard({ ...board, deletedAt: now, updatedAt: now })
+  const items = (await store().listItems(boardId)).filter(alive)
+  await store().putItems(items.map((i) => tombstone(i, now)))
+  await store().putBoard({ ...board, deletedAt: now, updatedAt: now })
 }
 
 export async function listItems(boardId: string) {
-  return (await store.listItems(boardId)).filter(alive).sort(byPosition)
+  return (await store().listItems(boardId)).filter(alive).sort(byPosition)
 }
 
 export async function addItems(boardId: string, drafts: Draft[]) {
@@ -97,7 +101,7 @@ export async function addItems(boardId: string, drafts: Draft[]) {
     updatedAt: now,
     pos: top + drafts.length - i,
   }))
-  await store.putItems(items)
+  await store().putItems(items)
   // Pide al navegador no desalojar los datos si falta espacio.
   void navigator.storage?.persist?.()
   return items
@@ -105,31 +109,54 @@ export async function addItems(boardId: string, drafts: Draft[]) {
 
 /** Vuelve a guardar elementos tal como estaban (deshacer un borrado). */
 export async function restoreItems(items: Item[]) {
-  await store.putItems(items.map(touched))
+  await store().putItems(items.map(touched))
 }
 
 export async function moveItem(item: Item, boardId: string) {
-  await store.putItems([touched({ ...item, boardId })])
+  await store().putItems([touched({ ...item, boardId })])
 }
 
 export async function updateItem(item: Item) {
-  await store.putItems([touched(item)])
+  await store().putItems([touched(item)])
 }
 
 /** Guarda un nuevo orden reutilizando las posiciones que ya ocupaban esos elementos. */
 export async function reorder(ordered: Item[]) {
   const slots = ordered.map(position).sort((a, b) => b - a)
   const changed = ordered.filter((it, k) => position(it) !== slots[k]).map((it) => touched({ ...it, pos: slots[ordered.indexOf(it)] }))
-  await store.putItems(changed)
+  await store().putItems(changed)
 }
 
 export async function deleteItems(ids: string[]) {
   const wanted = new Set(ids)
   const now = Date.now()
-  const items = (await store.listItems()).filter((i) => wanted.has(i.id) && alive(i))
-  await store.putItems(items.map((i) => tombstone(i, now)))
+  const items = (await store().listItems()).filter((i) => wanted.has(i.id) && alive(i))
+  await store().putItems(items.map((i) => tombstone(i, now)))
 }
 
-export const readBlob = (item: Item) => store.readBlob(item)
-export const sourceUrl = (item: Item): Promise<Source | undefined> => store.sourceUrl(item)
-export const subscribe = (onChange: () => void) => store.subscribe(onChange)
+export const readBlob = (item: Item) => store().readBlob(item)
+export const sourceUrl = (item: Item): Promise<Source | undefined> => store().sourceUrl(item)
+export const subscribe = (onChange: () => void) => store().subscribe(onChange)
+
+/**
+ * Copia todo lo vivo de un store a otro (exportar e importar), conservando ids: importar dos veces la misma
+ * copia actualiza en vez de duplicar. Si `into` falta, copia al store activo.
+ */
+export async function copyStore(from: Store, into: Store = store()) {
+  const boards = (await from.listBoards()).filter(alive)
+  const ids = new Set(boards.map((b) => b.id))
+  for (const board of boards) await into.putBoard(board)
+  let count = 0
+  for (const item of (await from.listItems()).filter((i) => alive(i) && ids.has(i.boardId))) {
+    const blob = hasBinary(item) ? await from.readBlob(item) : undefined
+    const { file: _, ...rest } = item
+    await into.putItems([blob ? { ...rest, blob } : rest])
+    count++
+  }
+  return { boards: boards.length, items: count }
+}
+
+/** El store activo (para exportarlo). */
+export const activeStore = () => store()
+
+const hasBinary = (item: Item) => !!(item.blob || item.file)
