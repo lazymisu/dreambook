@@ -7,7 +7,7 @@ Guía para trabajar en **Dreambook**: una PWA de tableros de inspiración donde 
 ```bash
 npm install
 npm run dev      # Vite en local (sin /api: las vistas previas de enlaces fallan en silencio)
-npm test         # vitest run: detección, color y parser de vistas previas
+npm test         # vitest run: detección, color, vistas previas y stores
 npm run build    # tsc --noEmit + vite build → dist/ (incluye service worker)
 npm run preview  # sirve dist/
 ```
@@ -28,7 +28,11 @@ Antes de dar algo por terminado: `npm test` y `npm run build` deben pasar (el bu
 Sin router ni estado global: cada vista carga desde IndexedDB y refresca tras cada escritura.
 
 - **Rutas por hash** (`App.tsx`): `#` = inicio, `#tablero`, `#tablero/elemento` (detalle). Así "atrás" cierra el detalle. `App` envuelve todo en `MotionConfig reducedMotion="user"`.
-- **Datos** (`db.ts`, `types.ts`): stores `boards` e `items` (índice `boardId`). Un `Draft` es contenido sin tablero; un `Item` le agrega `id`, `boardId`, `createdAt` y `pos` (mayor = más arriba; si falta se usa `createdAt`). Los binarios se guardan como `Blob` dentro del item. `preview: undefined` = no pedida aún, `null` = no hay.
+- **Datos** (`db.ts`, `store/`, `types.ts`): `db.ts` es una **fachada** con la lógica de la app (orden, borrado suave, deshacer, resúmenes) sobre el `Store` activo (`setStore()`). Un `Store` (`store/types.ts`) solo guarda y lee: `listBoards/getBoard/putBoard`, `listItems/putItems`, `readBlob`, `sourceUrl` y `subscribe`. Hoy existe `store/idb.ts` (IndexedDB, v2, avisa a otras pestañas con BroadcastChannel); el de carpeta de vault vendrá con Tauri. La UI importa siempre de `db.ts`, nunca de un store.
+  - Un `Draft` es contenido sin tablero; un `Item` le agrega `id`, `boardId`, `createdAt` y `pos` (mayor = más arriba; si falta se usa `createdAt`). `preview: undefined` = no pedida aún, `null` = no hay.
+  - Contenido binario: no leas `item.blob` directo. Usa `hasContent`, `mimeOf`, `sizeOf` y `useSource` (`media.ts`) y `readBlob` (`db.ts`): en un vault el binario está en un archivo (`item.file`) y se lee bajo demanda.
+  - Borrar es **suave**: queda una lápida (`deletedAt`, sin binario) para sincronizar; deshacer vuelve a guardar el objeto original con `restoreItems`. Cada escritura pone `updatedAt`. Las consultas de la fachada ocultan lápidas.
+  - `store.test.ts` tiene `storeSuite()`, la suite que todo `Store` nuevo debe pasar (corre con `fake-indexeddb`).
 - **Captura** (`capture.ts`, `detect.ts`): pegar (evento y API asíncrona del portapapeles), soltar, subir y cámara → `Draft[]`. `draftFromText` decide el tipo: color → URL (imagen/video/audio por extensión, si no enlace) → código (heurística de señales) → nota. Cubierto por `detect.test.ts`; amplía los tests al tocar la detección.
 - **Vistas**:
   - `Home.tsx`: lista de tableros con portadas, búsqueda global, `Onboarding.tsx` si no hay tableros.

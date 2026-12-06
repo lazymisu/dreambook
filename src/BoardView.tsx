@@ -2,13 +2,14 @@ import { animate, AnimatePresence, motion, useMotionValue } from 'motion/react'
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react'
 import { canCopy, canShare, copyItem, shareItem } from './actions'
 import { draftsFromClipboard, draftsFromTransfer } from './capture'
-import { addItems, deleteBoard, deleteItems, getBoard, listBoards, listItems, moveItem, renameBoard, reorder, restoreItems, updateItem } from './db'
+import { addItems, deleteBoard, deleteItems, getBoard, listBoards, listItems, moveItem, renameBoard, reorder, restoreItems, subscribe, updateItem } from './db'
 import { draftFromBlob, draftFromText } from './detect'
 import { BoardHeader } from './BoardHeader'
 import { Detail } from './Detail'
 import { IconClipboard, IconCopy, IconExpand, IconMove, IconPencil, IconPlus, IconShare, IconTrash } from './icons'
 import { Halo, haloLayout, type HaloAction, type HaloState } from './Halo'
 import { ItemCard } from './ItemCard'
+import { hasContent } from './media'
 import { fetchPreview } from './linkPreview'
 import { KIND, KIND_ORDER, plural } from './kinds'
 import { fieldBox, primaryButton, Sheet, sheetRow } from './Sheet'
@@ -91,6 +92,11 @@ export function BoardView({ boardId, itemId }: { boardId: string; itemId?: strin
   useEffect(() => {
     getBoard(boardId).then((b) => (b ? setBoard(b) : (location.hash = '')))
     void refresh()
+    // Cambios hechos fuera de esta vista (otra pestaña, watcher o sincronización).
+    return subscribe(() => {
+      getBoard(boardId).then((b) => (b ? setBoard(b) : (location.hash = '')))
+      void refresh()
+    })
   }, [boardId, refresh])
 
   // Vista previa de enlaces: se pide una vez y se guarda con el elemento.
@@ -376,7 +382,7 @@ export function BoardView({ boardId, itemId }: { boardId: string; itemId?: strin
     { key: 'open', label: 'Abrir', icon: <IconExpand />, run: () => open(item) },
     ...(canCopy(item) ? [{ key: 'copy', label: 'Copiar', icon: <IconCopy />, run: () => void copyItem(item).then(() => show({ text: 'Copiado' }), () => show({ text: 'No se pudo copiar' })) }] : []),
     ...(canShare ? [{ key: 'share', label: 'Compartir', icon: <IconShare />, run: () => void shareItem(item).catch(() => {}) }] : []),
-    ...(!item.blob ? [{ key: 'edit', label: 'Editar', icon: <IconPencil />, run: () => startEdit(item) }] : []),
+    ...(!hasContent(item) ? [{ key: 'edit', label: 'Editar', icon: <IconPencil />, run: () => startEdit(item) }] : []),
     { key: 'move', label: 'Mover a otro tablero', icon: <IconMove />, run: () => void startMove(item) },
     { key: 'delete', label: 'Borrar', icon: <IconTrash />, run: () => void remove(item), danger: true },
   ]

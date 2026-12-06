@@ -1,24 +1,41 @@
 import { useEffect, useRef, useState } from 'react'
-import type { Item } from './types'
+import { sourceUrl } from './db'
+import type { Draft, Item } from './types'
 
-/** URL utilizable para el contenido: blob local o la URL remota guardada. */
+/** Si el elemento tiene contenido binario propio (en memoria o en la carpeta del vault). */
+export const hasContent = (item: Draft) => !!(item.blob || item.file)
+export const mimeOf = (item: Draft) => item.mime ?? item.blob?.type ?? ''
+export const sizeOf = (item: Draft) => item.size ?? item.blob?.size
+
+/** URL utilizable para el contenido: la del store (object URL o archivo del vault) o la URL remota guardada. */
 export function useSource(item?: Item) {
   // Al releer de IndexedDB el Blob es otro objeto aunque sea el mismo archivo: se compara por contenido.
-  const key = item ? `${item.id}|${item.blob?.size ?? ''}|${item.blob?.type ?? ''}|${item.text ?? ''}` : ''
+  const key = item ? `${item.id}|${item.file ?? ''}|${sizeOf(item) ?? ''}|${mimeOf(item)}|${item.text ?? ''}` : ''
   const current = useRef(item)
   current.current = item
   const [url, setUrl] = useState<string>()
   useEffect(() => {
     const it = current.current
-    if (!it?.blob) return setUrl(it?.text)
-    const objectUrl = URL.createObjectURL(it.blob)
-    setUrl(objectUrl)
-    return () => URL.revokeObjectURL(objectUrl)
+    if (!it || !hasContent(it)) return setUrl(it?.text)
+    let alive = true
+    let release: (() => void) | undefined
+    sourceUrl(it).then(
+      (source) => {
+        if (alive) setUrl(source?.url)
+        else source?.release?.()
+        release = source?.release
+      },
+      () => alive && setUrl(undefined),
+    )
+    return () => {
+      alive = false
+      release?.()
+    }
   }, [key])
   return url
 }
 
-export const isGif = (item: Item) => item.blob?.type === 'image/gif' || /\.gif(\?|#|$)/i.test(item.text ?? '')
+export const isGif = (item: Item) => mimeOf(item) === 'image/gif' || /\.gif(\?|#|$)/i.test(item.text ?? item.file ?? '')
 
 const hex = (n: number) => n.toString(16).padStart(2, '0')
 
@@ -87,7 +104,7 @@ export function formatBytes(n?: number) {
 }
 
 /** Extensión legible: de la URL o del tipo MIME. */
-export function extension(item: { name?: string; text?: string; blob?: Blob }) {
-  const fromName = (item.name ?? item.text ?? '').match(/\.([a-z0-9]{2,5})(?:[?#]|$)/i)?.[1]
-  return (fromName ?? item.blob?.type.split('/')[1]?.replace('jpeg', 'jpg').replace('svg+xml', 'svg') ?? '').toUpperCase()
+export function extension(item: Draft) {
+  const fromName = (item.name ?? item.file ?? item.text ?? '').match(/\.([a-z0-9]{2,5})(?:[?#]|$)/i)?.[1]
+  return (fromName ?? mimeOf(item).split('/')[1]?.replace('jpeg', 'jpg').replace('svg+xml', 'svg') ?? '').toUpperCase()
 }
