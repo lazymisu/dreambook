@@ -60,7 +60,23 @@ export async function boardSummaries(): Promise<BoardSummary[]> {
       const own = items.filter((i) => i.boardId === b.id).sort(byPosition)
       return { ...b, count: own.length, cover: own.slice(0, 4), updatedAt: Math.max(b.createdAt, ...own.map((i) => i.createdAt)) }
     })
-    .sort((a, b) => b.updatedAt - a.updatedAt)
+    .sort((a, b) => boardPosition(b) - boardPosition(a))
+}
+
+/** Lugar del tablero en el inicio: el orden manual o, si nunca se movió, su última actividad. */
+const boardPosition = (b: BoardSummary) => b.pos ?? b.updatedAt
+
+/** Guarda el orden de los tableros reutilizando las posiciones que ya ocupaban. */
+export async function reorderBoards(ordered: BoardSummary[]) {
+  const slots = ordered.map(boardPosition).sort((a, b) => b - a)
+  // Todos quedan con `pos`: así la actividad de uno ya no lo saca del lugar que eligió el usuario.
+  const changed = ordered.filter((b, k) => b.pos !== slots[k])
+  await Promise.all(
+    changed.map(async (b) => {
+      const board = await store().getBoard(b.id)
+      if (board) await store().putBoard(touched({ ...board, pos: slots[ordered.indexOf(b)] }))
+    }),
+  )
 }
 
 export async function createBoard(name: string) {

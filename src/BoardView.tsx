@@ -5,6 +5,7 @@ import { draftsFromClipboard, draftsFromTransfer } from './capture'
 import { addItems, deleteBoard, deleteItems, getBoard, listBoards, listItems, moveItem, renameBoard, reorder, restoreItems, subscribe, updateItem } from './db'
 import { draftFromBlob, draftFromText } from './detect'
 import { BoardHeader } from './BoardHeader'
+import { Camera, canUseWebcam } from './Camera'
 import { Detail } from './Detail'
 import { IconClipboard, IconCopy, IconExpand, IconMove, IconPencil, IconPlus, IconShare, IconTrash } from './icons'
 import { Halo, haloLayout, type HaloAction, type HaloState } from './Halo'
@@ -85,6 +86,7 @@ export function BoardView({ boardId, itemId }: { boardId: string; itemId?: strin
   const { toast, show, hide } = useToast()
   const fileInput = useRef<HTMLInputElement>(null)
   const cameraInput = useRef<HTMLInputElement>(null)
+  const [camera, setCamera] = useState(false)
   const internalDrag = useRef(false)
   const openedHere = useRef(false)
   const cols = useColumns()
@@ -140,7 +142,7 @@ export function BoardView({ boardId, itemId }: { boardId: string; itemId?: strin
   useEffect(() => {
     if (panel || menuFor || fan) hide()
   }, [panel, menuFor, fan, hide])
-  const overlay = !!panel || !!openItem || !!menuFor || fan
+  const overlay = !!panel || !!openItem || !!menuFor || fan || camera
   // ⌘K / Ctrl+K abre el Spotlight en escritorio.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -564,12 +566,25 @@ export function BoardView({ boardId, itemId }: { boardId: string; itemId?: strin
           onClose={() => setFan(false)}
           onSave={(d) => void save([d])}
           onPaste={() => void pasteFromClipboard()}
-          onCamera={() => pickFiles(cameraInput.current)}
+          onCamera={() => {
+            // En escritorio, capture="environment" solo abre el selector de archivos: se usa la webcam en vivo.
+            if (canUseWebcam()) setCamera(true)
+            else pickFiles(cameraInput.current)
+          }}
           onUpload={() => pickFiles(fileInput.current)}
         />
 
         <input ref={fileInput} type="file" multiple hidden onChange={onFiles} />
         <input ref={cameraInput} type="file" accept="image/*" capture="environment" hidden onChange={onFiles} />
+        <Camera
+          open={camera}
+          onClose={() => setCamera(false)}
+          onCapture={(photo) => {
+            setCamera(false)
+            const stamp = new Date().toISOString().slice(0, 16).replace('T', ' ').replace(':', '.')
+            void save([draftFromBlob(photo, `Foto ${stamp}.jpg`)])
+          }}
+        />
 
         <AnimatePresence>
           {menu && (

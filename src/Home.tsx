@@ -1,14 +1,16 @@
-import { motion } from 'motion/react'
-import { useEffect, useRef, useState } from 'react'
+import { AnimatePresence, motion } from 'motion/react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { Cover } from './Cover'
-import { boardSummaries, createBoard, subscribe, type BoardSummary } from './db'
-import { IconChevronDown, IconPlus, IconSearch } from './icons'
+import { boardSummaries, createBoard, deleteBoard, renameBoard, reorderBoards, subscribe, type BoardSummary } from './db'
+import { Halo, type HaloAction } from './Halo'
+import { IconChevronDown, IconExpand, IconPencil, IconPlus, IconSearch, IconTrash } from './icons'
 import { plural } from './kinds'
 import { Library } from './Library'
 import { Onboarding } from './Onboarding'
 import { Search, type SearchHandle } from './Search'
 import { fieldBox, primaryButton, Sheet } from './Sheet'
 import { Toast, useToast } from './Toast'
+import { usePressReorder } from './usePressReorder'
 
 const ease = [0.23, 1, 0.32, 1] as const
 const vaultLabel = (path: string) => path.split(/[\\/]/).filter(Boolean).pop() ?? 'Vault'
@@ -27,13 +29,49 @@ export function Home({ vault, onLeaveVault }: Props) {
   const [name, setName] = useState('')
   const [searching, setSearching] = useState(false)
   const search = useRef<SearchHandle>(null)
+  // Clic derecho sobre un tablero y las hojas de renombrar / eliminar.
+  const [menu, setMenu] = useState<{ x: number; y: number; board: BoardSummary }>()
+  const [target, setTarget] = useState<{ board: BoardSummary; panel: 'rename' | 'delete' }>()
+  const [rename, setRename] = useState('')
+
+  const load = useCallback(() => void boardSummaries().then(setBoards), [])
+  const startRename = (board: BoardSummary) => {
+    setRename(board.name)
+    setTarget({ board, panel: 'rename' })
+  }
+  const actionsFor = useCallback(
+    (b: BoardSummary): HaloAction[] => [
+      { key: 'open', label: 'Abrir', icon: <IconExpand />, run: () => (location.hash = b.id) },
+      { key: 'rename', label: 'Renombrar', icon: <IconPencil />, run: () => startRename(b) },
+      { key: 'delete', label: 'Eliminar', icon: <IconTrash />, run: () => setTarget({ board: b, panel: 'delete' }), danger: true },
+    ],
+    [],
+  )
+  const onReorder = useCallback(async (ordered: BoardSummary[]) => {
+    await reorderBoards(ordered)
+    load()
+  }, [load])
+  const press = usePressReorder({ list: boards ?? [], actionsFor, onReorder, disabled: searching })
 
   useEffect(() => {
-    const load = () => void boardSummaries().then(setBoards)
+    if (!menu) return
+    const close = () => setMenu(undefined)
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && close()
+    addEventListener('click', close)
+    addEventListener('scroll', close)
+    addEventListener('keydown', onKey)
+    return () => {
+      removeEventListener('click', close)
+      removeEventListener('scroll', close)
+      removeEventListener('keydown', onKey)
+    }
+  }, [menu])
+
+  useEffect(() => {
     load()
     // Cambios hechos en otra pestaña, por el watcher de la carpeta o por la sincronización.
     return subscribe(load)
-  }, [])
+  }, [load])
   // ⌘K / Ctrl+K abre la búsqueda (en un tablero abre el Spotlight de añadir).
   const hasBoards = !!boards?.length
   useEffect(() => {
@@ -113,24 +151,47 @@ export function Home({ vault, onLeaveVault }: Props) {
       </header>
 
       <div className="relative mx-auto grid max-w-6xl grid-cols-2 gap-x-3 gap-y-5 px-5 pt-7 sm:grid-cols-3 lg:grid-cols-4">
-        {boards.map((b, i) => (
-          <motion.a
-            key={b.id}
-            href={`#${b.id}`}
-            initial={{ opacity: 0, y: 16 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.32, ease, delay: 0.04 + i * 0.03 }}
-            className="press group flex flex-col gap-2.5 text-fg no-underline"
-          >
-            <div className="transition-transform duration-300 ease-out group-hover:-translate-y-0.5">
-              <Cover items={b.cover} />
-            </div>
-            <div className="min-w-0">
-              <div className="truncate text-base font-semibold tracking-[-0.01em]">{b.name}</div>
-              <div className="mt-0.5 text-[13px] text-muted">{plural(b.count, 'referencia', 'referencias')}</div>
-            </div>
-          </motion.a>
-        ))}
+        {press.visible.map((b, i) => {
+          const lifted = press.lifted(b.id)
+          const dragging = press.dragId === b.id
+          return (
+            <motion.a
+              key={b.id}
+              href={`#${b.id}`}
+              data-card={b.id}
+              draggable={false}
+              layout={dragging ? false : 'position'}
+              initial={{ opacity: 0, y: 16 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.32, ease, delay: 0.04 + i * 0.03, layout: { type: 'spring', duration: 0.35, bounce: 0.15 } }}
+              className="group relative flex select-none flex-col gap-2.5 text-fg no-underline [-webkit-touch-callout:none]"
+              style={{ zIndex: lifted ? 50 : undefined }}
+              onPointerDown={press.pressStart(b)}
+              onClick={(e) => press.consumeClick() && e.preventDefault()}
+              onContextMenu={(e) => {
+                e.preventDefault()
+                // En el celular el clic largo ya abre el halo.
+                if (e.nativeEvent instanceof PointerEvent && e.nativeEvent.pointerType === 'touch') return
+                setMenu({ x: Math.min(e.clientX, innerWidth - 220), y: Math.min(e.clientY, innerHeight - 110), board: b })
+              }}
+            >
+              <motion.div
+                className="flex flex-col gap-2.5"
+                animate={{ scale: lifted ? 1.04 : 1 }}
+                transition={{ type: 'spring', duration: 0.3, bounce: 0.15 }}
+                style={dragging ? { x: press.dragX, y: press.dragY } : undefined}
+              >
+                <div className={`rounded-3xl transition-[transform,box-shadow] duration-300 ease-out ${lifted ? 'shadow-[0_18px_50px_rgb(0_0_0/0.45)]' : 'group-hover:-translate-y-0.5'}`}>
+                  <Cover items={b.cover} />
+                </div>
+                <div className="min-w-0">
+                  <div className="truncate text-base font-semibold tracking-[-0.01em]">{b.name}</div>
+                  <div className="mt-0.5 text-[13px] text-muted">{plural(b.count, 'referencia', 'referencias')}</div>
+                </div>
+              </motion.div>
+            </motion.a>
+          )
+        })}
       </div>
 
       <div className="pointer-events-none fixed inset-x-0 bottom-0 h-36 bg-gradient-to-t from-bg to-transparent" aria-hidden />
@@ -150,6 +211,66 @@ export function Home({ vault, onLeaveVault }: Props) {
           </div>
         </div>
       </motion.div>
+
+      <Halo state={press.menuFor} hot={press.hot} onClose={press.closeMenu} />
+
+      <AnimatePresence>
+        {menu && (
+          <motion.div
+            role="menu"
+            initial={{ opacity: 0, scale: 0.96 }}
+            animate={{ opacity: 1, scale: 1 }}
+            exit={{ opacity: 0, transition: { duration: 0.1 } }}
+            transition={{ duration: 0.15, ease }}
+            style={{ left: menu.x, top: menu.y, transformOrigin: 'top left' }}
+            className="glass fixed z-40 flex w-52 flex-col rounded-2xl p-1.5"
+          >
+            <button role="menuitem" className="flex items-center gap-2.5 rounded-xl border-0 bg-transparent px-3 py-2.5 text-left text-sm hover:bg-soft" onClick={() => startRename(menu.board)}>
+              <IconPencil size={16} />
+              Renombrar
+            </button>
+            <button role="menuitem" className="flex items-center gap-2.5 rounded-xl border-0 bg-transparent px-3 py-2.5 text-left text-sm text-[#ff8a8a] hover:bg-soft" onClick={() => setTarget({ board: menu.board, panel: 'delete' })}>
+              <IconTrash size={16} />
+              Eliminar
+            </button>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      <Sheet open={target?.panel === 'rename'} onClose={() => setTarget(undefined)} title="Renombrar tablero">
+        <form
+          className="flex flex-col gap-3"
+          onSubmit={async (e) => {
+            e.preventDefault()
+            if (!target || !rename.trim()) return
+            await renameBoard(target.board, rename.trim())
+            setTarget(undefined)
+            load()
+          }}
+        >
+          <label htmlFor="rename-board" className="sr-only">Nombre del tablero</label>
+          <input id="rename-board" autoFocus onFocus={(e) => e.currentTarget.select()} className={fieldBox} value={rename} onChange={(e) => setRename(e.target.value)} enterKeyHint="done" autoComplete="off" />
+          <button className={primaryButton} disabled={!rename.trim()}>Guardar</button>
+        </form>
+      </Sheet>
+
+      <Sheet open={target?.panel === 'delete'} onClose={() => setTarget(undefined)} title="¿Eliminar tablero?">
+        <p className="mb-5 mt-0 text-[15px] leading-relaxed text-muted">
+          Se borrarán “{target?.board.name}” y sus {plural(target?.board.count ?? 0, 'referencia', 'referencias')}. No se puede deshacer.
+        </p>
+        <button
+          className="press h-14 w-full rounded-2xl border-0 bg-[#e5484d] text-[17px] font-semibold text-white"
+          onClick={async () => {
+            if (!target) return
+            await deleteBoard(target.board.id)
+            setTarget(undefined)
+            load()
+          }}
+        >
+          Eliminar
+        </button>
+        <button className="press mt-2 h-14 w-full rounded-2xl border-0 bg-soft text-[17px] font-medium" onClick={() => setTarget(undefined)}>Cancelar</button>
+      </Sheet>
 
       <Search ref={search} open={searching} boards={boards} onClose={() => setSearching(false)} />
       <Library open={library} onClose={() => setLibrary(false)} vault={vault} onLeaveVault={onLeaveVault} notify={(text) => show({ text })} />
