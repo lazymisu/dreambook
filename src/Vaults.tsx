@@ -65,11 +65,10 @@ export function Vaults({ onOpen }: { onOpen: (path: string) => void }) {
 
   return (
     <main className="relative grid min-h-dvh place-items-center overflow-hidden px-5 pb-10 pt-[calc(var(--safe-top)+40px)]">
-      <div className="pointer-events-none absolute left-1/2 top-[38%] size-[420px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-accent opacity-20 blur-[90px]" aria-hidden />
+      <div className="glow pointer-events-none absolute left-1/2 top-[38%] size-[640px] -translate-x-1/2 -translate-y-1/2 opacity-20" aria-hidden />
 
       <motion.div className="relative w-full max-w-[460px]" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4, ease }}>
-        <span className="font-mono text-xs tracking-[0.14em] text-muted">DREAMBOOK</span>
-        <h1 className="mb-0 mt-3 text-[40px] font-semibold leading-none tracking-[-0.04em]">{recent?.length ? 'Tus vaults' : 'Elige dónde guardar'}</h1>
+        <h1 className="m-0 text-[40px] font-semibold leading-none tracking-[-0.04em]">{recent?.length ? 'Tus vaults' : 'Elige dónde guardar'}</h1>
         <p className="mt-2.5 text-[15px] leading-relaxed text-muted">
           Un vault es una carpeta en tu computadora. Cada tablero es una subcarpeta y cada cosa que guardes, un archivo que puedes abrir con otras apps.
         </p>

@@ -33,12 +33,12 @@ const Enter = () => (
     <path d="m9 10-4 4 4 4" />
   </svg>
 )
-const Kbd = ({ children }: { children: React.ReactNode }) => (
+export const Kbd = ({ children }: { children: React.ReactNode }) => (
   <span className="rounded-md bg-fg/10 px-1.5 py-0.5 font-mono text-[11px] text-fg/70">{children}</span>
 )
 
 /** Distancia del teclado al borde inferior (iOS no achica la ventana al abrirlo). */
-function useKeyboardInset() {
+export function useKeyboardInset() {
   const [inset, setInset] = useState(0)
   useEffect(() => {
     const vv = window.visualViewport
@@ -55,7 +55,7 @@ function useKeyboardInset() {
   return inset
 }
 
-const isDesktop = () => matchMedia('(pointer: fine) and (min-width: 768px)').matches
+export const isDesktop = () => matchMedia('(pointer: fine) and (min-width: 768px)').matches
 
 function Lead({ draft }: { draft?: Draft }) {
   if (draft?.kind === 'color') return <span className="size-[26px] flex-none rounded-lg ring-1 ring-fg/15" style={{ background: draft.text }} />

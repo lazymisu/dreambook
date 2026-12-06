@@ -89,6 +89,13 @@ export async function openVault(path: string) {
   return store
 }
 
+/** Primer uso: crea `Documentos/Dreambook Vault` y lo abre. */
+export async function openDefaultVault() {
+  const path = await invoke<string>('default_vault')
+  await openVault(path)
+  return path
+}
+
 export const currentVault = () => current?.path
 
 export const revealVault = (path: string) => revealItemInDir(path)

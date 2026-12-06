@@ -58,6 +58,24 @@ pub fn allow_vault<R: Runtime>(app: AppHandle<R>, path: PathBuf) -> Result<(), S
     .map_err(|e| e.to_string())
 }
 
+/// Primer uso: crea (o reutiliza) `Documentos/Dreambook Vault` y le da permiso a la app,
+/// igual que si el usuario la hubiera elegido en el diálogo. Devuelve la ruta.
+#[tauri::command]
+pub fn default_vault<R: Runtime>(app: AppHandle<R>) -> Result<PathBuf, String> {
+  let path = app
+    .path()
+    .document_dir()
+    .map_err(|e| e.to_string())?
+    .join("Dreambook Vault");
+  std::fs::create_dir_all(&path).map_err(|e| e.to_string())?;
+  app.fs_scope().allow_directory(&path, true).map_err(|e| e.to_string())?;
+  app
+    .asset_protocol_scope()
+    .allow_directory(&path, true)
+    .map_err(|e| e.to_string())?;
+  Ok(path)
+}
+
 /// sha256 de un archivo en hexadecimal: identifica blobs para la sincronización.
 #[tauri::command]
 pub async fn hash_file<R: Runtime>(app: AppHandle<R>, path: PathBuf) -> Result<String, String> {

@@ -18,7 +18,7 @@ pub fn run() {
   let builder = builder.plugin(tauri_plugin_window_state::Builder::new().build());
 
   builder
-    .invoke_handler(tauri::generate_handler![vault::write_atomic, vault::hash_file, vault::allow_vault])
+    .invoke_handler(tauri::generate_handler![vault::write_atomic, vault::hash_file, vault::allow_vault, vault::default_vault])
     .setup(|app| {
       if cfg!(debug_assertions) {
         app.handle().plugin(

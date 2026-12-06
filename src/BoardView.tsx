@@ -14,6 +14,7 @@ import { fetchPreview } from './linkPreview'
 import { KIND, KIND_ORDER, plural } from './kinds'
 import { fieldBox, primaryButton, Sheet, sheetRow } from './Sheet'
 import { Spotlight, type SpotlightHandle } from './Spotlight'
+import { isMac } from './platform'
 import { Toast, useToast } from './Toast'
 import type { Board, Draft, Item, ItemKind } from './types'
 import { useColumns } from './useColumns'
@@ -483,15 +484,16 @@ export function BoardView({ boardId, itemId }: { boardId: string; itemId?: strin
             initial={{ opacity: 0, y: 10 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.35, ease: [0.23, 1, 0.32, 1] }}
-            className="mx-auto flex max-w-sm flex-col items-center px-8 pt-[8vh] text-center"
+            // `relative`: sin posición, el fondo de la portada (absoluto, más alto que el encabezado) se pintaba encima del ícono.
+            className="relative mx-auto flex max-w-sm flex-col items-center px-8 pt-[8vh] text-center"
           >
             <div className="grid size-16 place-items-center rounded-3xl bg-accent/15 text-accent">
               <IconClipboard size={26} />
             </div>
-            <h2 className="mb-0 mt-6 text-[26px] font-semibold leading-tight tracking-[-0.03em]">Pega tu primera referencia</h2>
+            <h2 className="mb-0 mt-6 text-[26px] font-semibold leading-tight tracking-[-0.03em]">Pega algo</h2>
             <p className="mt-2 text-[15px] leading-relaxed text-muted">
-              <span className="touch-only">Copia una imagen, un color o un enlace y toca “Pegar”. Con + puedes escribir o subir archivos.</span>
-              <span className="mouse-only">Pega con Ctrl+V, arrastra archivos aquí o haz clic derecho. Imágenes, colores, código, enlaces, sonidos: todo vale.</span>
+              <span className="touch-only">Copia algo y toca Pegar.</span>
+              <span className="mouse-only">{isMac() ? '⌘V' : 'Ctrl+V'}, arrastra o clic derecho.</span>
             </p>
           </motion.div>
         )}
