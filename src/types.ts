@@ -4,6 +4,8 @@ export interface Board {
   id: string
   name: string
   createdAt: number
+  /** Orden manual en el inicio (mayor = antes). Si falta, el tablero se ordena por su última actividad. */
+  pos?: number
   /** Último cambio (para sincronizar). */
   updatedAt?: number
   /** Lápida: el tablero se borró en esta fecha. */

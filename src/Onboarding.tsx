@@ -50,7 +50,7 @@ export function Onboarding({ onCreate }: { onCreate: (name: string) => Promise<v
   return (
     <main className="relative overflow-hidden" style={{ height: height ?? '100dvh' }}>
       <motion.div
-        className="pointer-events-none absolute left-1/2 top-1/2 size-[360px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-accent opacity-25 blur-[80px]"
+        className="glow pointer-events-none absolute left-1/2 top-1/2 size-[560px] -translate-x-1/2 -translate-y-1/2 opacity-25"
         initial={{ opacity: 0, scale: 0.8 }}
         animate={{ opacity: leaving ? 0 : 0.25, scale: 1 }}
         transition={{ duration: 0.8, ease }}

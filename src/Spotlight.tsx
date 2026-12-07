@@ -33,12 +33,12 @@ const Enter = () => (
     <path d="m9 10-4 4 4 4" />
   </svg>
 )
-const Kbd = ({ children }: { children: React.ReactNode }) => (
+export const Kbd = ({ children }: { children: React.ReactNode }) => (
   <span className="rounded-md bg-fg/10 px-1.5 py-0.5 font-mono text-[11px] text-fg/70">{children}</span>
 )
 
 /** Distancia del teclado al borde inferior (iOS no achica la ventana al abrirlo). */
-function useKeyboardInset() {
+export function useKeyboardInset() {
   const [inset, setInset] = useState(0)
   useEffect(() => {
     const vv = window.visualViewport
@@ -55,7 +55,7 @@ function useKeyboardInset() {
   return inset
 }
 
-const isDesktop = () => matchMedia('(pointer: fine) and (min-width: 768px)').matches
+export const isDesktop = () => matchMedia('(pointer: fine) and (min-width: 768px)').matches
 
 function Lead({ draft }: { draft?: Draft }) {
   if (draft?.kind === 'color') return <span className="size-[26px] flex-none rounded-lg ring-1 ring-fg/15" style={{ background: draft.text }} />
@@ -152,7 +152,9 @@ export const Spotlight = forwardRef<SpotlightHandle, Props>(function Spotlight({
       >
         {/* Cápsula */}
         <div className="flex items-end gap-2">
-          <motion.div layout transition={{ type: 'spring', duration: 0.3, bounce: 0.1 }} className="glass flex min-h-[50px] min-w-0 flex-1 items-center gap-2.5 rounded-[25px] py-[5px] pl-3.5 pr-[5px]">
+          {/* Misma altura que los botones de al lado (50 px en el celular, 60 en escritorio). Sin animación de
+              layout: escalaba el texto al cambiar de ancho. */}
+          <div className={`glass flex min-w-0 flex-1 items-center gap-2.5 ${desktop ? 'min-h-[60px] rounded-[30px] py-[10px] pl-4 pr-[10px]' : 'min-h-[50px] rounded-[25px] py-[5px] pl-3.5 pr-[5px]'}`}>
             <Lead draft={detected ?? undefined} />
             <label htmlFor="spotlight" className="sr-only">Escribe o pega algo</label>
             <textarea
@@ -209,9 +211,11 @@ export const Spotlight = forwardRef<SpotlightHandle, Props>(function Spotlight({
                 </motion.button>
               )}
             </AnimatePresence>
-          </motion.div>
-          <AnimatePresence initial={false} mode="popLayout">
-            {!has &&
+          </div>
+          {/* En escritorio los botones se quedan al escribir (nada cambia de tamaño); en el celular se pliegan
+              animando su ancho, así la cápsula crece sin deformar el texto. */}
+          <AnimatePresence initial={false}>
+            {(desktop || !has) &&
               [
                 { key: 'paste', label: 'Pegar', icon: <IconClipboard size={20} />, fn: onPaste },
                 { key: 'camera', label: 'Cámara', icon: <IconCamera size={21} />, fn: onCamera },
@@ -223,9 +227,9 @@ export const Spotlight = forwardRef<SpotlightHandle, Props>(function Spotlight({
                   title={b.label}
                   tabIndex={open ? 0 : -1}
                   className={`${orb} ${desktop ? 'size-[60px]' : ''}`}
-                  initial={{ opacity: 0, scale: 0.5, x: -20 }}
-                  animate={{ opacity: 1, scale: 1, x: 0 }}
-                  exit={{ opacity: 0, scale: 0.5, x: -16, transition: { duration: 0.12 } }}
+                  initial={{ opacity: 0, scale: 0.5, width: 0, marginLeft: -8 }}
+                  animate={{ opacity: 1, scale: 1, width: desktop ? 60 : 50, marginLeft: 0 }}
+                  exit={{ opacity: 0, scale: 0.5, width: 0, marginLeft: -8, transition: { duration: 0.18, ease } }}
                   transition={{ type: 'spring', duration: 0.32, bounce: 0.25, delay: open ? i * 0.03 : 0 }}
                   onClick={() => run(b.fn)}
                 >
@@ -291,7 +295,7 @@ export const Spotlight = forwardRef<SpotlightHandle, Props>(function Spotlight({
           )}
         </AnimatePresence>
         {desktop && open && (
-          <div className="flex justify-center gap-4 text-xs text-muted" style={{ marginRight: has ? 0 : 210 }}>
+          <div className="flex justify-center gap-4 text-xs text-muted" style={{ marginRight: 3 * 68 }}>
             <span><Kbd>↵</Kbd> guardar</span>
             {options.length > 1 && <span><Kbd>⇥</Kbd> cambiar tipo</span>}
             <span><Kbd>esc</Kbd> cerrar</span>

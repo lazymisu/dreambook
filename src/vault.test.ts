@@ -109,6 +109,25 @@ describe('vault en carpeta', () => {
     expect(await db.listBoards()).toEqual([])
   })
 
+  it('el orden manual de los tableros se guarda y sobrevive a reabrir', async () => {
+    const { fs } = await fresh()
+    await db.createBoard('A')
+    await new Promise((r) => setTimeout(r, 2))
+    const b = await db.createBoard('B')
+    await new Promise((r) => setTimeout(r, 2))
+    await db.createBoard('C')
+    const names = async () => (await db.boardSummaries()).map((x) => x.name)
+    expect(await names()).toEqual(['C', 'B', 'A'])
+    const [sc, sb, sa] = await db.boardSummaries()
+    await db.reorderBoards([sa, sc, sb])
+    expect(await names()).toEqual(['A', 'C', 'B'])
+    // La actividad ya no reordena un tablero que se movió a mano.
+    await db.addItems(b.id, [{ kind: 'color', text: '#ffffff' }])
+    expect(await names()).toEqual(['A', 'C', 'B'])
+    db.setStore(vaultStore(fs))
+    expect(await names()).toEqual(['A', 'C', 'B'])
+  })
+
   it('editar una nota reescribe su archivo sin cambiarle el nombre', async () => {
     const { fs } = await fresh()
     const b = await db.createBoard('Notas')

@@ -1,82 +1,19 @@
 import { AnimatePresence, motion } from 'motion/react'
-import { useEffect, useMemo, useState } from 'react'
-import { itemTitle } from './actions'
-import { boardSummaries, createBoard, listAllItems, subscribe, type BoardSummary } from './db'
-import { IconChevronDown, IconClose, IconFile, IconPlus, IconSearch } from './icons'
-import { Wave } from './ItemCard'
-import { hostname, KIND, plural } from './kinds'
-import { useSource } from './media'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { Cover } from './Cover'
+import { boardSummaries, createBoard, deleteBoard, renameBoard, reorderBoards, subscribe, type BoardSummary } from './db'
+import { Halo, type HaloAction } from './Halo'
+import { IconChevronDown, IconExpand, IconPencil, IconPlus, IconSearch, IconTrash } from './icons'
+import { plural } from './kinds'
 import { Library } from './Library'
 import { Onboarding } from './Onboarding'
+import { Search, type SearchHandle } from './Search'
 import { fieldBox, primaryButton, Sheet } from './Sheet'
 import { Toast, useToast } from './Toast'
-import type { Item } from './types'
+import { usePressReorder } from './usePressReorder'
 
 const ease = [0.23, 1, 0.32, 1] as const
 const vaultLabel = (path: string) => path.split(/[\\/]/).filter(Boolean).pop() ?? 'Vault'
-
-function CoverCell({ item, className = '' }: { item: Item; className?: string }) {
-  const src = useSource(item)
-  const base = `min-h-0 min-w-0 overflow-hidden ${className}`
-  switch (item.kind) {
-    case 'image':
-      return <img className={`${base} size-full object-cover`} src={src} alt="" loading="lazy" referrerPolicy="no-referrer" />
-    case 'video':
-      return <video className={`${base} size-full object-cover`} src={src} muted playsInline preload="metadata" />
-    case 'color':
-      return <div className={base} style={{ background: item.text }} />
-    case 'audio':
-      return (
-        <div className={`${base} grid place-items-center bg-card px-3`}>
-          <Wave seed={item.id} progress={1} bars={8} height={34} />
-        </div>
-      )
-    case 'link':
-      return <div className={`${base} bg-card p-2.5 text-[10px] font-medium text-muted`}>{hostname(item.text)}</div>
-    case 'file':
-      return <div className={`${base} grid place-items-center bg-card text-muted`}><IconFile /></div>
-    default:
-      return (
-        <div className={`${base} bg-card p-2.5 ${item.kind === 'code' ? 'font-mono text-[8px] leading-normal' : 'text-[10px] leading-snug'} whitespace-pre-wrap break-words text-muted`}>
-          {item.text?.slice(0, 120)}
-        </div>
-      )
-  }
-}
-
-function Cover({ items }: { items: Item[] }) {
-  const n = items.length
-  if (!n)
-    return (
-      <div className="grid aspect-square place-items-center rounded-3xl border border-dashed border-fg/15 bg-card text-muted">
-        <IconPlus />
-      </div>
-    )
-  const layout = n === 1 ? 'grid-cols-1' : n === 2 ? 'grid-cols-2' : 'grid-cols-2 grid-rows-2'
-  return (
-    <div className={`grid aspect-square gap-[3px] overflow-hidden rounded-3xl bg-bg ${layout}`}>
-      {items.map((it, i) => (
-        <CoverCell key={it.id} item={it} className={n === 3 && i === 0 ? 'row-span-2' : ''} />
-      ))}
-    </div>
-  )
-}
-
-function SearchResult({ item, board }: { item: Item; board?: string }) {
-  return (
-    <a href={`#${item.boardId}/${item.id}`} className="press flex items-center gap-3 rounded-2xl p-2 text-fg no-underline hover:bg-soft">
-      <div className="grid size-12 flex-none overflow-hidden rounded-xl bg-card">
-        <CoverCell item={item} className="size-12" />
-      </div>
-      <div className="min-w-0 flex-1">
-        <div className="truncate text-[15px] font-medium">{itemTitle(item)}</div>
-        <div className="truncate text-xs text-muted">
-          {KIND[item.kind].one} · {board}
-        </div>
-      </div>
-    </a>
-  )
-}
 
 interface Props {
   /** Ruta del vault abierto (escritorio); en la web no hay. */
@@ -91,26 +28,65 @@ export function Home({ vault, onLeaveVault }: Props) {
   const [creating, setCreating] = useState(false)
   const [name, setName] = useState('')
   const [searching, setSearching] = useState(false)
-  const [query, setQuery] = useState('')
-  const [all, setAll] = useState<Item[]>([])
+  const search = useRef<SearchHandle>(null)
+  // Clic derecho sobre un tablero y las hojas de renombrar / eliminar.
+  const [menu, setMenu] = useState<{ x: number; y: number; board: BoardSummary }>()
+  const [target, setTarget] = useState<{ board: BoardSummary; panel: 'rename' | 'delete' }>()
+  const [rename, setRename] = useState('')
+
+  const load = useCallback(() => void boardSummaries().then(setBoards), [])
+  const startRename = (board: BoardSummary) => {
+    setRename(board.name)
+    setTarget({ board, panel: 'rename' })
+  }
+  const actionsFor = useCallback(
+    (b: BoardSummary): HaloAction[] => [
+      { key: 'open', label: 'Abrir', icon: <IconExpand />, run: () => (location.hash = b.id) },
+      { key: 'rename', label: 'Renombrar', icon: <IconPencil />, run: () => startRename(b) },
+      { key: 'delete', label: 'Eliminar', icon: <IconTrash />, run: () => setTarget({ board: b, panel: 'delete' }), danger: true },
+    ],
+    [],
+  )
+  const onReorder = useCallback(async (ordered: BoardSummary[]) => {
+    await reorderBoards(ordered)
+    load()
+  }, [load])
+  const press = usePressReorder({ list: boards ?? [], actionsFor, onReorder, disabled: searching })
 
   useEffect(() => {
-    const load = () => void boardSummaries().then(setBoards)
+    if (!menu) return
+    const close = () => setMenu(undefined)
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && close()
+    addEventListener('click', close)
+    addEventListener('scroll', close)
+    addEventListener('keydown', onKey)
+    return () => {
+      removeEventListener('click', close)
+      removeEventListener('scroll', close)
+      removeEventListener('keydown', onKey)
+    }
+  }, [menu])
+
+  useEffect(() => {
     load()
     // Cambios hechos en otra pestaña, por el watcher de la carpeta o por la sincronización.
     return subscribe(load)
-  }, [])
+  }, [load])
+  // ⌘K / Ctrl+K abre la búsqueda (en un tablero abre el Spotlight de añadir).
+  const hasBoards = !!boards?.length
   useEffect(() => {
-    if (searching) void listAllItems().then(setAll)
-  }, [searching])
+    if (!hasBoards) return
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault()
+        setSearching((s) => !s)
+      }
+    }
+    addEventListener('keydown', onKey)
+    return () => removeEventListener('keydown', onKey)
+  }, [hasBoards])
 
   const total = boards?.reduce((n, b) => n + b.count, 0) ?? 0
-  const names = useMemo(() => new Map(boards?.map((b) => [b.id, b.name])), [boards])
-  const q = query.trim().toLowerCase()
-  const matches = q
-    ? all.filter((i) => `${i.text ?? ''} ${i.name ?? ''} ${KIND[i.kind].one}`.toLowerCase().includes(q)).slice(0, 40)
-    : []
-  const boardMatches = q ? (boards ?? []).filter((b) => b.name.toLowerCase().includes(q)) : (boards ?? [])
 
   if (!boards) return null
   if (!boards.length)
@@ -141,103 +117,82 @@ export function Home({ vault, onLeaveVault }: Props) {
 
   return (
     <main className="relative min-h-dvh overflow-x-clip pb-[calc(130px+env(safe-area-inset-bottom))]">
-      <div className="pointer-events-none absolute -right-28 -top-36 size-80 rounded-full bg-accent opacity-25 blur-[90px]" aria-hidden />
+      <div className="glow pointer-events-none absolute -right-[200px] -top-[234px] size-[500px] opacity-25" aria-hidden />
 
       <header className="relative mx-auto max-w-6xl px-5 pt-[max(24px,var(--safe-top))]">
         <div className="flex h-11 items-center justify-between gap-3">
-          <AnimatePresence mode="popLayout" initial={false}>
-            {searching ? (
-              <motion.div key="search" className="flex flex-1 items-center gap-2" initial={{ opacity: 0, x: 12 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.25, ease }}>
-                <label htmlFor="search" className="sr-only">Buscar</label>
-                <input
-                  id="search"
-                  autoFocus
-                  value={query}
-                  onChange={(e) => setQuery(e.target.value)}
-                  placeholder="Buscar en todo Dreambook"
-                  enterKeyHint="search"
-                  className="glass h-11 min-w-0 flex-1 rounded-full px-4 outline-none placeholder:text-muted"
-                />
-              </motion.div>
-            ) : (
-              <motion.button
-                key="label"
-                aria-label={vault ? 'Opciones del vault' : 'Dónde se guarda'}
-                className="press -ml-2 flex h-9 min-w-0 items-center gap-1.5 rounded-full border-0 bg-transparent px-2 font-mono text-xs uppercase tracking-[0.14em] text-muted hover:bg-soft hover:text-fg"
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                exit={{ opacity: 0, transition: { duration: 0.08 } }}
-                onClick={() => setLibrary(true)}
-              >
-                <span className="truncate">{vault ? vaultLabel(vault) : 'Dreambook'}</span>
-                <IconChevronDown size={14} />
-              </motion.button>
-            )}
-          </AnimatePresence>
-          {boards.length > 0 && (
-            <button
-              aria-label={searching ? 'Cerrar búsqueda' : 'Buscar'}
-              className="press glass grid size-11 flex-none place-items-center rounded-full p-0"
-              onClick={() => {
-                setSearching(!searching)
-                setQuery('')
-              }}
-            >
-              {searching ? <IconClose size={18} /> : <IconSearch size={18} />}
-            </button>
-          )}
+          <button
+            aria-label={vault ? 'Opciones del vault' : 'Dónde se guarda'}
+            className="press -ml-2 flex h-9 min-w-0 items-center gap-1.5 rounded-full border-0 bg-transparent px-2 font-mono text-xs uppercase tracking-[0.14em] text-muted hover:bg-soft hover:text-fg"
+            onClick={() => setLibrary(true)}
+          >
+            <span className="truncate">{vault ? vaultLabel(vault) : 'Dreambook'}</span>
+            <IconChevronDown size={14} />
+          </button>
+          <button
+            aria-label="Buscar"
+            title="Buscar (⌘K)"
+            className="press glass grid size-11 flex-none place-items-center rounded-full p-0"
+            onClick={() => {
+              // El foco va dentro del toque para que iOS abra el teclado.
+              search.current?.focus()
+              setSearching(true)
+            }}
+          >
+            <IconSearch size={18} />
+          </button>
         </div>
-        {!searching && (
-          <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.35, ease }}>
-            <h1 className="mb-0 mt-7 text-[44px] font-semibold leading-none tracking-[-0.04em]">{boards.length ? 'Tus tableros' : 'Dreambook'}</h1>
-            <p className="mt-2 text-[15px] text-muted">
-              {boards.length ? `${plural(boards.length, 'tablero', 'tableros')} · ${plural(total, 'referencia', 'referencias')}` : 'Guarda todo lo que te inspira.'}
-            </p>
-          </motion.div>
-        )}
+        <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.35, ease }}>
+          <h1 className="mb-0 mt-7 text-[44px] font-semibold leading-none tracking-[-0.04em]">Tus tableros</h1>
+          <p className="mt-2 text-[15px] text-muted">
+            {plural(boards.length, 'tablero', 'tableros')} · {plural(total, 'referencia', 'referencias')}
+          </p>
+        </motion.div>
       </header>
 
-
-      {searching && q && (
-        <section className="mx-auto max-w-2xl px-3 pt-4" aria-label="Resultados">
-          {matches.length === 0 && boardMatches.length === 0 && <p className="px-2 text-muted">Sin resultados para “{query}”.</p>}
-          {boardMatches.map((b) => (
-            <a key={b.id} href={`#${b.id}`} className="press flex items-center gap-3 rounded-2xl p-2 text-fg no-underline hover:bg-soft">
-              <div className="size-12 flex-none"><Cover items={b.cover.slice(0, 1)} /></div>
-              <div className="min-w-0">
-                <div className="truncate text-[15px] font-semibold">{b.name}</div>
-                <div className="text-xs text-muted">Tablero · {plural(b.count, 'referencia', 'referencias')}</div>
-              </div>
-            </a>
-          ))}
-          {matches.map((i) => (
-            <SearchResult key={i.id} item={i} board={names.get(i.boardId)} />
-          ))}
-        </section>
-      )}
-
-      {!(searching && q) && (
-        <div className="relative mx-auto grid max-w-6xl grid-cols-2 gap-x-3 gap-y-5 px-5 pt-7 sm:grid-cols-3 lg:grid-cols-4">
-          {boards.map((b, i) => (
+      <div className="relative mx-auto grid max-w-6xl grid-cols-2 gap-x-3 gap-y-5 px-5 pt-7 sm:grid-cols-3 lg:grid-cols-4">
+        {press.visible.map((b, i) => {
+          const lifted = press.lifted(b.id)
+          const dragging = press.dragId === b.id
+          return (
             <motion.a
               key={b.id}
               href={`#${b.id}`}
+              data-card={b.id}
+              draggable={false}
+              layout={dragging ? false : 'position'}
               initial={{ opacity: 0, y: 16 }}
               animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.32, ease, delay: 0.04 + i * 0.03 }}
-              className="press group flex flex-col gap-2.5 text-fg no-underline"
+              transition={{ duration: 0.32, ease, delay: 0.04 + i * 0.03, layout: { type: 'spring', duration: 0.35, bounce: 0.15 } }}
+              className="group relative flex select-none flex-col gap-2.5 text-fg no-underline [-webkit-touch-callout:none]"
+              style={{ zIndex: lifted ? 50 : undefined }}
+              onPointerDown={press.pressStart(b)}
+              onClick={(e) => press.consumeClick() && e.preventDefault()}
+              onContextMenu={(e) => {
+                e.preventDefault()
+                // En el celular el clic largo ya abre el halo.
+                if (e.nativeEvent instanceof PointerEvent && e.nativeEvent.pointerType === 'touch') return
+                setMenu({ x: Math.min(e.clientX, innerWidth - 220), y: Math.min(e.clientY, innerHeight - 110), board: b })
+              }}
             >
-              <div className="transition-transform duration-300 ease-out group-hover:-translate-y-0.5">
-                <Cover items={b.cover} />
-              </div>
-              <div className="min-w-0">
-                <div className="truncate text-base font-semibold tracking-[-0.01em]">{b.name}</div>
-                <div className="mt-0.5 text-[13px] text-muted">{plural(b.count, 'referencia', 'referencias')}</div>
-              </div>
+              <motion.div
+                className="flex flex-col gap-2.5"
+                animate={{ scale: lifted ? 1.04 : 1 }}
+                transition={{ type: 'spring', duration: 0.3, bounce: 0.15 }}
+                style={dragging ? { x: press.dragX, y: press.dragY } : undefined}
+              >
+                <div className={`rounded-3xl transition-[transform,box-shadow] duration-300 ease-out ${lifted ? 'shadow-[0_18px_50px_rgb(0_0_0/0.45)]' : 'group-hover:-translate-y-0.5'}`}>
+                  <Cover items={b.cover} />
+                </div>
+                <div className="min-w-0">
+                  <div className="truncate text-base font-semibold tracking-[-0.01em]">{b.name}</div>
+                  <div className="mt-0.5 text-[13px] text-muted">{plural(b.count, 'referencia', 'referencias')}</div>
+                </div>
+              </motion.div>
             </motion.a>
-          ))}
-        </div>
-      )}
+          )
+        })}
+      </div>
 
       <div className="pointer-events-none fixed inset-x-0 bottom-0 h-36 bg-gradient-to-t from-bg to-transparent" aria-hidden />
       <motion.div
@@ -257,6 +212,67 @@ export function Home({ vault, onLeaveVault }: Props) {
         </div>
       </motion.div>
 
+      <Halo state={press.menuFor} hot={press.hot} onClose={press.closeMenu} />
+
+      <AnimatePresence>
+        {menu && (
+          <motion.div
+            role="menu"
+            initial={{ opacity: 0, scale: 0.96 }}
+            animate={{ opacity: 1, scale: 1 }}
+            exit={{ opacity: 0, transition: { duration: 0.1 } }}
+            transition={{ duration: 0.15, ease }}
+            style={{ left: menu.x, top: menu.y, transformOrigin: 'top left' }}
+            className="glass fixed z-40 flex w-52 flex-col rounded-2xl p-1.5"
+          >
+            <button role="menuitem" className="flex items-center gap-2.5 rounded-xl border-0 bg-transparent px-3 py-2.5 text-left text-sm hover:bg-soft" onClick={() => startRename(menu.board)}>
+              <IconPencil size={16} />
+              Renombrar
+            </button>
+            <button role="menuitem" className="flex items-center gap-2.5 rounded-xl border-0 bg-transparent px-3 py-2.5 text-left text-sm text-[#ff8a8a] hover:bg-soft" onClick={() => setTarget({ board: menu.board, panel: 'delete' })}>
+              <IconTrash size={16} />
+              Eliminar
+            </button>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      <Sheet open={target?.panel === 'rename'} onClose={() => setTarget(undefined)} title="Renombrar tablero">
+        <form
+          className="flex flex-col gap-3"
+          onSubmit={async (e) => {
+            e.preventDefault()
+            if (!target || !rename.trim()) return
+            await renameBoard(target.board, rename.trim())
+            setTarget(undefined)
+            load()
+          }}
+        >
+          <label htmlFor="rename-board" className="sr-only">Nombre del tablero</label>
+          <input id="rename-board" autoFocus onFocus={(e) => e.currentTarget.select()} className={fieldBox} value={rename} onChange={(e) => setRename(e.target.value)} enterKeyHint="done" autoComplete="off" />
+          <button className={primaryButton} disabled={!rename.trim()}>Guardar</button>
+        </form>
+      </Sheet>
+
+      <Sheet open={target?.panel === 'delete'} onClose={() => setTarget(undefined)} title="¿Eliminar tablero?">
+        <p className="mb-5 mt-0 text-[15px] leading-relaxed text-muted">
+          Se borrarán “{target?.board.name}” y sus {plural(target?.board.count ?? 0, 'referencia', 'referencias')}. No se puede deshacer.
+        </p>
+        <button
+          className="press h-14 w-full rounded-2xl border-0 bg-[#e5484d] text-[17px] font-semibold text-white"
+          onClick={async () => {
+            if (!target) return
+            await deleteBoard(target.board.id)
+            setTarget(undefined)
+            load()
+          }}
+        >
+          Eliminar
+        </button>
+        <button className="press mt-2 h-14 w-full rounded-2xl border-0 bg-soft text-[17px] font-medium" onClick={() => setTarget(undefined)}>Cancelar</button>
+      </Sheet>
+
+      <Search ref={search} open={searching} boards={boards} onClose={() => setSearching(false)} />
       <Library open={library} onClose={() => setLibrary(false)} vault={vault} onLeaveVault={onLeaveVault} notify={(text) => show({ text })} />
       <Toast toast={toast} onHide={hide} />
 

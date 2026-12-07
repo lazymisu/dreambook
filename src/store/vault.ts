@@ -6,7 +6,7 @@
 //     .dreambook/trash/            contenido borrado (y sus .meta) para deshacer y sincronizar
 //     .dreambook/trash/boards/<id> tableros borrados
 //     Inspiración sala/            un tablero = una carpeta
-//       .board.json                { id, name, createdAt, updatedAt }
+//       .board.json                { id, name, createdAt, updatedAt, pos? }
 //       atardecer.jpg              el contenido con su nombre
 //       paleta otoño.md            notas como .md, código con su extensión
 //       .meta/<itemId>.json        el elemento sin el binario; `file` es relativo a la carpeta

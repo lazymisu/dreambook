@@ -21,8 +21,11 @@ export function App() {
     if (!desktop) return
     void import('./vaultManager').then(async (v) => {
       const last = await v.lastVault().catch(() => undefined)
-      if (!last) return setVault(null)
-      await v.openVault(last).then(() => setVault(last), () => setVault(null))
+      if (last) return v.openVault(last).then(() => setVault(last), () => setVault(null))
+      // Primer uso (ningún vault conocido): se crea uno en Documentos sin preguntar.
+      const known = await v.recentVaults().catch(() => [])
+      if (known.length) return setVault(null)
+      await v.openDefaultVault().then(setVault, () => setVault(null))
     })
   }, [])
 
