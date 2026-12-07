@@ -10,6 +10,7 @@ import { Onboarding } from './Onboarding'
 import { Search, type SearchHandle } from './Search'
 import { fieldBox, primaryButton, Sheet } from './Sheet'
 import { Toast, useToast } from './Toast'
+import { useColumns } from './useColumns'
 import { usePressReorder } from './usePressReorder'
 
 const ease = [0.23, 1, 0.32, 1] as const
@@ -29,6 +30,7 @@ export function Home({ vault, onLeaveVault }: Props) {
   const [name, setName] = useState('')
   const [searching, setSearching] = useState(false)
   const search = useRef<SearchHandle>(null)
+  const cols = useColumns()
   // Clic derecho sobre un tablero y las hojas de renombrar / eliminar.
   const [menu, setMenu] = useState<{ x: number; y: number; board: BoardSummary }>()
   const [target, setTarget] = useState<{ board: BoardSummary; panel: 'rename' | 'delete' }>()
@@ -150,7 +152,7 @@ export function Home({ vault, onLeaveVault }: Props) {
         </motion.div>
       </header>
 
-      <div className="relative mx-auto grid max-w-6xl grid-cols-2 gap-x-3 gap-y-5 px-5 pt-7 sm:grid-cols-3 lg:grid-cols-4">
+      <div className="relative mx-auto grid max-w-6xl gap-x-3 gap-y-5 px-5 pt-7" style={{ gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))` }}>
         {press.visible.map((b, i) => {
           const lifted = press.lifted(b.id)
           const dragging = press.dragId === b.id

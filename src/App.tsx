@@ -3,6 +3,7 @@ import { lazy, Suspense, useEffect, useState } from 'react'
 import { BoardView } from './BoardView'
 import { Home } from './Home'
 import { isMac, isTauri } from './platform'
+import { applyAppearance, resolvedTheme, useSettings } from './settings'
 
 // Solo en escritorio: el lanzador y los plugins de Tauri no pesan en la web.
 const Vaults = lazy(() => import('./Vaults').then((m) => ({ default: m.Vaults })))
@@ -16,6 +17,22 @@ export function App() {
   const [boardId, itemId] = route.split('/')
   // Escritorio: ruta del vault abierto; `null` = lanzador; `undefined` = abriendo el último. En la web siempre ''.
   const [vault, setVault] = useState<string | null | undefined>(desktop ? undefined : '')
+  const settings = useSettings()
+
+  // Tema y acento: al cambiar el ajuste y, con "sistema", cuando cambia el del sistema.
+  useEffect(() => {
+    applyAppearance(settings)
+    // En Tauri la ventana también cambia (semáforos y fondo); null = seguir al sistema.
+    if (desktop)
+      void import('@tauri-apps/api/window').then(({ getCurrentWindow }) =>
+        getCurrentWindow().setTheme(settings.theme === 'system' ? null : resolvedTheme(settings.theme)).catch(() => {}),
+      )
+    if (settings.theme !== 'system') return
+    const media = matchMedia('(prefers-color-scheme: light)')
+    const onChange = () => applyAppearance(settings)
+    media.addEventListener('change', onChange)
+    return () => media.removeEventListener('change', onChange)
+  }, [settings])
 
   useEffect(() => {
     if (!desktop) return
@@ -54,7 +71,7 @@ export function App() {
   }, [boardId]) // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
-    <MotionConfig reducedMotion="user">
+    <MotionConfig reducedMotion={settings.reduceMotion === 'always' ? 'always' : 'user'}>
       {/* macOS: franja invisible para mover la ventana desde la barra de título integrada. */}
       {desktop && isMac() && <div data-tauri-drag-region className="fixed inset-x-0 top-0 z-[100] h-[var(--safe-top)]" />}
       {vault === null && (
