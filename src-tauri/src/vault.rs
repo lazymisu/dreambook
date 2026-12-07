@@ -1,5 +1,5 @@
 // Comandos mínimos para los vaults en carpeta. El resto (índice, formato, watcher) vive en src/store/vault.ts.
-use std::io::Write;
+use std::io::{Read, Write};
 use std::path::{Path, PathBuf};
 
 use sha2::{Digest, Sha256};
@@ -80,14 +80,24 @@ pub async fn default_vault<R: Runtime>(app: AppHandle<R>) -> Result<PathBuf, Str
 #[tauri::command]
 pub async fn hash_file<R: Runtime>(app: AppHandle<R>, path: PathBuf) -> Result<String, String> {
   allowed(&app, &path)?;
-  tauri::async_runtime::spawn_blocking(move || {
-    let mut file = std::fs::File::open(&path).map_err(|e| e.to_string())?;
-    let mut hasher = Sha256::new();
-    std::io::copy(&mut file, &mut hasher).map_err(|e| e.to_string())?;
-    Ok(hex(&hasher.finalize()))
-  })
-  .await
-  .map_err(|e| e.to_string())?
+  tauri::async_runtime::spawn_blocking(move || sha256_file(&path))
+    .await
+    .map_err(|e| e.to_string())?
+}
+
+fn sha256_file(path: &Path) -> Result<String, String> {
+  let mut file = std::fs::File::open(path).map_err(|e| e.to_string())?;
+  let mut hasher = Sha256::new();
+  // sha2 0.11 ya no implementa io::Write: se lee por bloques en lugar de io::copy.
+  let mut buffer = vec![0u8; 64 * 1024];
+  loop {
+    let read = file.read(&mut buffer).map_err(|e| e.to_string())?;
+    if read == 0 {
+      break;
+    }
+    hasher.update(&buffer[..read]);
+  }
+  Ok(hex(&hasher.finalize()))
 }
 
 fn hex(bytes: &[u8]) -> String {
@@ -124,5 +134,18 @@ mod tests {
   #[test]
   fn hex_en_minusculas() {
     assert_eq!(hex(&[0, 171, 255]), "00abff");
+  }
+
+  #[test]
+  fn sha256_de_un_archivo() {
+    let dir = std::env::temp_dir().join(format!("dreambook-hash-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let path = dir.join("abc.txt");
+    std::fs::write(&path, b"abc").unwrap();
+    assert_eq!(sha256_file(&path).unwrap(), "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad");
+    // Más grande que el bloque de lectura (64 KiB), para cubrir varias vueltas.
+    std::fs::write(&path, vec![b'a'; 200_000]).unwrap();
+    assert_eq!(sha256_file(&path).unwrap(), "2287d207f24a941ff3b56c04c8a25ad56b63e3023207b3bb5b4ac0c9869d74be");
+    std::fs::remove_dir_all(&dir).unwrap();
   }
 }
