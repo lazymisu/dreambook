@@ -1,6 +1,7 @@
 // Cámara en vivo para el escritorio (webcam). En el celular se usa la cámara del sistema con <input capture>,
 // pero en escritorio ese atributo solo abre el selector de archivos.
 import { AnimatePresence, motion } from 'motion/react'
+import { t } from './i18n'
 import { useEffect, useRef, useState } from 'react'
 import { IconClose } from './icons'
 import { ease } from './ItemCard'
@@ -34,7 +35,7 @@ export function Camera({ open, onClose, onCapture }: Props) {
       })
       .catch((e: DOMException) => {
         if (cancelled) return
-        setError(e?.name === 'NotAllowedError' ? 'Dreambook no tiene permiso para usar la cámara' : e?.name === 'NotFoundError' ? 'No encontré ninguna cámara' : 'No pude abrir la cámara')
+        setError(e?.name === 'NotAllowedError' ? t('camera.denied') : e?.name === 'NotFoundError' ? t('camera.notFound') : t('camera.failed'))
       })
     return () => {
       cancelled = true
@@ -79,7 +80,7 @@ export function Camera({ open, onClose, onCapture }: Props) {
           key="camera"
           role="dialog"
           aria-modal
-          aria-label="Cámara"
+          aria-label={t('camera.label')}
           className="fixed inset-0 z-50 grid place-items-center bg-black/60 p-6 backdrop-blur-md"
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
@@ -98,7 +99,7 @@ export function Camera({ open, onClose, onCapture }: Props) {
               {/* Espejada como un espejo; la foto se guarda tal como la ve la cámara. */}
               <video ref={video} autoPlay playsInline muted className="size-full -scale-x-100 object-cover" />
               {!stream && (
-                <p className="absolute inset-0 m-0 grid place-items-center px-6 text-center text-[15px] text-white/70">{error ?? 'Abriendo la cámara…'}</p>
+                <p className="absolute inset-0 m-0 grid place-items-center px-6 text-center text-[15px] text-white/70">{error ?? t('camera.opening')}</p>
               )}
               <AnimatePresence>
                 {flash > 0 && (
@@ -108,15 +109,15 @@ export function Camera({ open, onClose, onCapture }: Props) {
             </div>
             <div className="relative flex w-full items-center justify-center pb-1">
               <button
-                aria-label="Tomar foto"
-                title="Tomar foto (espacio)"
+                aria-label={t('camera.shoot')}
+                title={t('camera.shootHint')}
                 disabled={!stream}
                 onClick={shoot}
                 className="press grid size-[64px] place-items-center rounded-full border-0 bg-transparent p-0 ring-[3px] ring-fg/80 disabled:opacity-40"
               >
                 <span className="size-[52px] rounded-full bg-fg" />
               </button>
-              <button aria-label="Cerrar" onClick={onClose} className="press glass absolute right-1 grid size-11 place-items-center rounded-full p-0 text-fg">
+              <button aria-label={t('common.close')} onClick={onClose} className="press glass absolute right-1 grid size-11 place-items-center rounded-full p-0 text-fg">
                 <IconClose size={18} />
               </button>
             </div>

@@ -1,5 +1,6 @@
 // Vaults en el escritorio: abrir, crear y recordar carpetas. Solo se usa dentro de Tauri.
 import { invoke } from '@tauri-apps/api/core'
+import { t } from './i18n'
 import { join } from '@tauri-apps/api/path'
 import { open } from '@tauri-apps/plugin-dialog'
 import { exists, mkdir, readDir } from '@tauri-apps/plugin-fs'
@@ -69,7 +70,7 @@ export async function hasOtherFiles(path: string) {
 /** Crea la carpeta de un vault nuevo dentro de `parent`. */
 export async function createVaultFolder(parent: string, name: string) {
   const path = await join(parent, safeName(name, 'Dreambook'))
-  if (await exists(path)) throw new Error('Ya hay una carpeta con ese nombre ahí')
+  if (await exists(path)) throw new Error(t('errors.folderExists'))
   await mkdir(path, { recursive: true })
   return path
 }
@@ -78,7 +79,7 @@ let current: { path: string; store: VaultStore } | undefined
 
 /** Abre un vault y lo deja como store activo. Lanza si la carpeta no se puede leer. */
 export async function openVault(path: string) {
-  if (!(await exists(path))) throw new Error('La carpeta ya no existe o se movió')
+  if (!(await exists(path))) throw new Error(t('errors.folderMissing'))
   // Las imágenes y videos se muestran con el protocolo asset: se asegura su permiso para esta carpeta.
   await invoke('allow_vault', { path })
   const store = vaultStore(tauriFs(path))
@@ -97,5 +98,7 @@ export async function openDefaultVault() {
 }
 
 export const currentVault = () => current?.path
+/** Datos del vault abierto (para el diagnóstico). */
+export const currentVaultInfo = () => current?.store.info()
 
 export const revealVault = (path: string) => revealItemInDir(path)

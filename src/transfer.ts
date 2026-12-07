@@ -1,5 +1,6 @@
 // Exportar e importar en el formato de un vault, dentro de un .zip. Sirve para pasar de la web al escritorio.
 import { unzipSync, zipSync, type Zippable } from 'fflate'
+import { t } from './i18n'
 import { activeStore, copyStore } from './db'
 import { memoryFs } from './store/fs'
 import { vaultStore } from './store/vault'
@@ -27,7 +28,7 @@ export async function importZip(bytes: Uint8Array) {
   const all = unzipSync(bytes)
   // El zip puede traer la carpeta raíz ("Dreambook/…") o el contenido suelto.
   const vaultJson = Object.keys(all).find((p) => p.endsWith('.dreambook/vault.json'))
-  if (vaultJson === undefined) throw new Error('Este .zip no es una copia de Dreambook')
+  if (vaultJson === undefined) throw new Error(t('errors.notDreambookZip'))
   const prefix = vaultJson.slice(0, -'.dreambook/vault.json'.length)
   const files = new Map<string, Uint8Array>()
   for (const [path, data] of Object.entries(all)) {

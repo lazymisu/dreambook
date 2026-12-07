@@ -1,9 +1,10 @@
 import { AnimatePresence, motion } from 'motion/react'
+import { t } from './i18n'
 import { forwardRef, useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react'
 import { draftFromText } from './detect'
 import { IconCamera, IconClipboard, IconLink, IconUpload } from './icons'
 import { ease } from './ItemCard'
-import { hostname, KIND } from './kinds'
+import { hostname, kindName } from './kinds'
 import { fetchPreview } from './linkPreview'
 import type { Draft, LinkPreview } from './types'
 
@@ -142,7 +143,7 @@ export const Spotlight = forwardRef<SpotlightHandle, Props>(function Spotlight({
       <motion.div
         role={open ? 'dialog' : undefined}
         aria-modal={open || undefined}
-        aria-label={open ? 'Añadir' : undefined}
+        aria-label={open ? t('common.add') : undefined}
         aria-hidden={!open}
         className={`fixed z-50 flex ${desktop ? 'flex-col' : 'flex-col-reverse'} gap-2.5 ${open ? '' : 'pointer-events-none'}`}
         style={position}
@@ -156,14 +157,14 @@ export const Spotlight = forwardRef<SpotlightHandle, Props>(function Spotlight({
               layout: escalaba el texto al cambiar de ancho. */}
           <div className={`glass flex min-w-0 flex-1 items-center gap-2.5 ${desktop ? 'min-h-[60px] rounded-[30px] py-[10px] pl-4 pr-[10px]' : 'min-h-[50px] rounded-[25px] py-[5px] pl-3.5 pr-[5px]'}`}>
             <Lead draft={detected ?? undefined} />
-            <label htmlFor="spotlight" className="sr-only">Escribe o pega algo</label>
+            <label htmlFor="spotlight" className="sr-only">{t('spotlight.label')}</label>
             <textarea
               ref={input}
               id="spotlight"
               rows={1}
               tabIndex={open ? 0 : -1}
               value={text}
-              placeholder="Escribe o pega…"
+              placeholder={t('spotlight.placeholder')}
               enterKeyHint="done"
               autoComplete="off"
               onChange={(e) => {
@@ -198,7 +199,7 @@ export const Spotlight = forwardRef<SpotlightHandle, Props>(function Spotlight({
               {has && (
                 <motion.button
                   key="save"
-                  aria-label="Guardar"
+                  aria-label={t('common.save')}
                   initial={{ opacity: 0, scale: 0.6 }}
                   animate={{ opacity: 1, scale: 1 }}
                   exit={{ opacity: 0, scale: 0.6, transition: { duration: 0.1 } }}
@@ -217,9 +218,9 @@ export const Spotlight = forwardRef<SpotlightHandle, Props>(function Spotlight({
           <AnimatePresence initial={false}>
             {(desktop || !has) &&
               [
-                { key: 'paste', label: 'Pegar', icon: <IconClipboard size={20} />, fn: onPaste },
-                { key: 'camera', label: 'Cámara', icon: <IconCamera size={21} />, fn: onCamera },
-                { key: 'upload', label: 'Subir', icon: <IconUpload size={20} />, fn: onUpload },
+                { key: 'paste', label: t('common.paste'), icon: <IconClipboard size={20} />, fn: onPaste },
+                { key: 'camera', label: t('common.camera'), icon: <IconCamera size={21} />, fn: onCamera },
+                { key: 'upload', label: t('common.upload'), icon: <IconUpload size={20} />, fn: onUpload },
               ].map((b, i) => (
                 <motion.button
                   key={b.key}
@@ -245,7 +246,7 @@ export const Spotlight = forwardRef<SpotlightHandle, Props>(function Spotlight({
             <motion.div
               key="results"
               role="listbox"
-              aria-label="Cómo guardar"
+              aria-label={t('spotlight.howToSave')}
               initial={{ opacity: 0, y: desktop ? -8 : 8, scale: 0.98 }}
               animate={{ opacity: 1, y: 0, scale: 1 }}
               exit={{ opacity: 0, transition: { duration: 0.1 } }}
@@ -279,10 +280,10 @@ export const Spotlight = forwardRef<SpotlightHandle, Props>(function Spotlight({
                       )}
                       <div className="min-w-0 flex-1">
                         <div className="truncate text-[15px] font-semibold">
-                          {isLink ? (linkPreview?.title ?? hostname(d.text)) : i === 0 ? `Guardar ${KIND[d.kind].one.toLowerCase()}` : `Guardar como ${KIND[d.kind].one.toLowerCase()}`}
+                          {isLink ? (linkPreview?.title ?? hostname(d.text)) : i === 0 ? t('spotlight.saveKind', { kind: kindName(d.kind).toLowerCase() }) : t('spotlight.saveAs', { kind: kindName(d.kind).toLowerCase() })}
                         </div>
                         <div className="truncate text-xs text-muted">
-                          {isLink ? `${linkPreview?.site ?? hostname(d.text)} · en ${boardName}` : d.kind === 'color' ? `${d.text} · en ${boardName}` : `en ${boardName}`}
+                          {isLink ? `${linkPreview?.site ?? hostname(d.text)} · ${t('spotlight.inBoard', { board: boardName })}` : d.kind === 'color' ? `${d.text} · ${t('spotlight.inBoard', { board: boardName })}` : t('spotlight.inBoard', { board: boardName })}
                         </div>
                       </div>
                       {on && desktop && <Kbd>↵</Kbd>}
@@ -296,9 +297,9 @@ export const Spotlight = forwardRef<SpotlightHandle, Props>(function Spotlight({
         </AnimatePresence>
         {desktop && open && (
           <div className="flex justify-center gap-4 text-xs text-muted" style={{ marginRight: 3 * 68 }}>
-            <span><Kbd>↵</Kbd> guardar</span>
-            {options.length > 1 && <span><Kbd>⇥</Kbd> cambiar tipo</span>}
-            <span><Kbd>esc</Kbd> cerrar</span>
+            <span><Kbd>↵</Kbd> {t('spotlight.hintSave')}</span>
+            {options.length > 1 && <span><Kbd>⇥</Kbd> {t('spotlight.hintSwitch')}</span>}
+            <span><Kbd>esc</Kbd> {t('spotlight.hintClose')}</span>
           </div>
         )}
       </motion.div>

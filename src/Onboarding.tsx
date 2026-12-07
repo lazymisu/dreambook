@@ -1,5 +1,6 @@
 import { motion } from 'motion/react'
 import { useEffect, useRef, useState } from 'react'
+import { t } from './i18n'
 import { ease } from './ItemCard'
 
 /** Alto visible real (descuenta el teclado en iOS, donde position: fixed no se ajusta). */
@@ -71,13 +72,13 @@ export function Onboarding({ onCreate }: { onCreate: (name: string) => Promise<v
           style={{ transformOrigin: 'left center' }}
           className="flex items-center gap-3.5"
         >
-          <label htmlFor="first-board" className="sr-only">Nombre del tablero</label>
+          <label htmlFor="first-board" className="sr-only">{t('common.boardName')}</label>
           <input
             ref={input}
             id="first-board"
             value={name}
             onChange={(e) => setName(e.target.value)}
-            placeholder="Nombre del tablero"
+            placeholder={t('common.boardName')}
             enterKeyHint="go"
             autoComplete="off"
             autoCapitalize="sentences"
@@ -86,7 +87,7 @@ export function Onboarding({ onCreate }: { onCreate: (name: string) => Promise<v
           />
           <motion.button
             type="submit"
-            aria-label="Continuar"
+            aria-label={t('onboarding.continue')}
             disabled={!ready}
             animate={{ opacity: leaving ? 0 : 1, scale: ready ? 1 : 0.9 }}
             transition={{ type: 'spring', duration: 0.3, bounce: 0.3 }}

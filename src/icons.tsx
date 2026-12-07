@@ -45,3 +45,20 @@ export const IconPause = ({ size = 14 }: P) => (
 )
 export const IconFolder = ({ size }: P) => <Icon size={size}><path d="M3 6.5A1.5 1.5 0 0 1 4.5 5H9l2 2.5h8.5A1.5 1.5 0 0 1 21 9v9.5a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 18.5z" /></Icon>
 export const IconChevronDown = ({ size }: P) => <Icon size={size} stroke={2.2}><path d="m6 9 6 6 6-6" /></Icon>
+export const IconGear = ({ size }: P) => (
+  <Icon size={size}><circle cx="12" cy="12" r="3" /><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z" /></Icon>
+)
+export const IconPalette = ({ size }: P) => (
+  <Icon size={size}><path d="M12 3a9 9 0 0 0 0 18c1.1 0 1.7-.8 1.7-1.7 0-.4-.2-.8-.4-1.1-.3-.3-.4-.7-.4-1.1 0-.9.8-1.7 1.7-1.7h2A4.5 4.5 0 0 0 21 11c0-4.4-4-8-9-8z" /><circle cx="7.5" cy="11" r="1" /><circle cx="10" cy="7" r="1" /><circle cx="15" cy="7.5" r="1" /></Icon>
+)
+export const IconShield = ({ size }: P) => <Icon size={size}><path d="M12 3 5 6v5c0 4.5 3 8.4 7 10 4-1.6 7-5.5 7-10V6z" /><path d="m9 12 2 2 4-4" /></Icon>
+export const IconKeyboard = ({ size }: P) => (
+  <Icon size={size}><rect x="2.5" y="6" width="19" height="12" rx="2.5" /><path d="M7 10h.01M11 10h.01M15 10h.01M17 14H7" /></Icon>
+)
+export const IconSync = ({ size }: P) => <Icon size={size}><path d="M20 11a8 8 0 0 0-14.3-4.9L4 8M4 4v4h4M4 13a8 8 0 0 0 14.3 4.9L20 16M20 20v-4h-4" /></Icon>
+export const IconCode = ({ size }: P) => <Icon size={size}><path d="m8 7-5 5 5 5M16 7l5 5-5 5" /></Icon>
+export const IconBug = ({ size }: P) => (
+  <Icon size={size}><rect x="7" y="7" width="10" height="13" rx="5" /><path d="M9 7a3 3 0 0 1 6 0M12 11v9M3 13h4M17 13h4M4 7l3 2M20 7l-3 2M4 20l3-2M20 20l-3-2" /></Icon>
+)
+export const IconInfo = ({ size }: P) => <Icon size={size}><circle cx="12" cy="12" r="9" /><path d="M12 11v5M12 8h.01" /></Icon>
+export const IconChevronRight = ({ size }: P) => <Icon size={size} stroke={2.2}><path d="m9 6 6 6-6 6" /></Icon>

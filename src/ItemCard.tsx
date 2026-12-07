@@ -1,8 +1,9 @@
 import { motion, type MotionValue } from 'motion/react'
+import { t } from './i18n'
 import { useRef, useState, type PointerEvent as ReactPointerEvent } from 'react'
 import { guessLang, langLabel, useHighlight } from './highlight'
 import { IconFile, IconLink, IconPause, IconPlay } from './icons'
-import { formatTime, hostname, isLight, waveBars } from './kinds'
+import { formatTime, hostname, isLight, kindName, waveBars } from './kinds'
 import { isGif, useSource } from './media'
 import type { Item } from './types'
 
@@ -28,7 +29,7 @@ export function AudioPlayer({ item, large = false }: { item: Item; large?: boole
   return (
     <div className={`flex items-center ${large ? 'relative w-full max-w-md flex-col gap-8' : 'gap-3 p-3.5'}`}>
       <button
-        aria-label={playing ? 'Pausar' : `Reproducir ${item.name ?? 'sonido'}`}
+        aria-label={playing ? t('item.pause') : t('item.playNamed', { name: item.name ?? t('item.sound').toLowerCase() })}
         className={`press relative z-[2] grid flex-none place-items-center rounded-full border-0 bg-accent text-on-accent ${large ? 'size-20' : 'size-10'}`}
         onPointerDown={(e) => e.stopPropagation()}
         onClick={(e) => {
@@ -42,7 +43,7 @@ export function AudioPlayer({ item, large = false }: { item: Item; large?: boole
       <div className={`min-w-0 ${large ? 'w-full' : 'flex-1'}`}>
         <Wave seed={item.id} progress={progress} bars={large ? 48 : 22} height={large ? 64 : 22} />
         <div className={`mt-1 truncate text-muted ${large ? 'text-center text-sm' : 'text-xs'}`}>
-          {item.name ?? 'Sonido'}
+          {item.name ?? t('item.sound')}
           {duration ? ` · ${formatTime(duration)}` : ''}
         </div>
       </div>
@@ -77,7 +78,7 @@ function VideoThumb({ src }: { src?: string }) {
       <video className="block h-auto w-full" src={src} muted playsInline preload="metadata" onLoadedMetadata={(e) => setDuration(e.currentTarget.duration)} />
       <span className="tag absolute bottom-2 left-2 flex items-center gap-1.5">
         <IconPlay size={9} />
-        {formatTime(duration) || 'VIDEO'}
+        {formatTime(duration) || kindName('video').toUpperCase()}
       </span>
     </div>
   )
@@ -124,7 +125,7 @@ function Body({ item }: { item: Item }) {
     case 'image':
       return (
         <div className="relative">
-          <img className="block h-auto min-h-16 w-full bg-soft" src={src} alt={item.name ?? 'Imagen guardada'} loading="lazy" referrerPolicy="no-referrer" draggable={false} />
+          <img className="block h-auto min-h-16 w-full bg-soft" src={src} alt={item.name ?? t('item.savedImage')} loading="lazy" referrerPolicy="no-referrer" draggable={false} />
           {isGif(item) && <span className="tag absolute right-2 top-2">GIF</span>}
         </div>
       )
@@ -142,7 +143,7 @@ function Body({ item }: { item: Item }) {
       return (
         <div className="p-4">
           <p className="fade-bottom m-0 max-h-56 overflow-hidden whitespace-pre-wrap break-words text-[17px] leading-snug tracking-[-0.01em]">{item.text}</p>
-          <div className="mt-2.5 text-xs text-muted">Nota</div>
+          <div className="mt-2.5 text-xs text-muted">{t('item.note')}</div>
         </div>
       )
     case 'code':
@@ -160,7 +161,7 @@ function Body({ item }: { item: Item }) {
       return (
         <div className="flex items-center gap-3 p-3.5">
           <span className="grid size-10 flex-none place-items-center rounded-xl bg-soft text-muted"><IconFile size={18} /></span>
-          <span className="min-w-0 truncate text-sm font-medium">{item.name ?? 'Archivo'}</span>
+          <span className="min-w-0 truncate text-sm font-medium">{item.name ?? kindName('file')}</span>
         </div>
       )
   }
@@ -182,7 +183,7 @@ interface Props {
 }
 
 export function ItemCard({ item, index, entered, fresh, lifted, drag, onOpen, onPressStart, onMenu, cardRef, style }: Props) {
-  const label = item.name ?? item.text?.slice(0, 60) ?? 'elemento'
+  const label = item.name ?? item.text?.slice(0, 60) ?? t('item.untitled').toLowerCase()
   return (
     <motion.article
       data-card={item.id}
@@ -218,8 +219,8 @@ export function ItemCard({ item, index, entered, fresh, lifted, drag, onOpen, on
         <motion.div layoutId={`media-${item.id}`} transition={{ type: 'spring', duration: 0.34, bounce: 0.08 }} className="overflow-hidden rounded-[20px]">
           <Body item={item} />
         </motion.div>
-        {fresh && <span className="tag pointer-events-none absolute left-2.5 top-2.5 z-[3] bg-accent text-on-accent">NUEVO</span>}
-        <button className="absolute inset-0 z-[1] block size-full rounded-[20px] border-0 bg-transparent p-0 focus-visible:outline-offset-[-2px]" aria-label={`Abrir ${label}`} onClick={onOpen} />
+        {fresh && <span className="tag pointer-events-none absolute left-2.5 top-2.5 z-[3] bg-accent text-on-accent">{t('item.fresh')}</span>}
+        <button className="absolute inset-0 z-[1] block size-full rounded-[20px] border-0 bg-transparent p-0 focus-visible:outline-offset-[-2px]" aria-label={t('item.openNamed', { name: label })} onClick={onOpen} />
       </motion.div>
     </motion.article>
   )

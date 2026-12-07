@@ -1,5 +1,6 @@
 import { readBlob } from './db'
-import { hostname } from './kinds'
+import { t } from './i18n'
+import { hostname, kindName } from './kinds'
 import { hasContent, mimeOf } from './media'
 import type { Item } from './types'
 
@@ -7,11 +8,11 @@ export const canCopy = (item: Item) => !hasContent(item) || item.kind === 'image
 
 export async function copyItem(item: Item) {
   if (!hasContent(item)) return navigator.clipboard.writeText(item.text ?? '')
-  if (item.kind !== 'image') throw new Error('Este tipo no se puede copiar')
+  if (item.kind !== 'image') throw new Error(t('item.cantCopyKind'))
   // Los navegadores solo garantizan PNG al escribir imágenes en el portapapeles.
   const png = (async () => {
     const blob = await readBlob(item)
-    if (!blob) throw new Error('Sin contenido')
+    if (!blob) throw new Error(t('item.noContent'))
     const bitmap = await createImageBitmap(blob)
     const canvas = document.createElement('canvas')
     canvas.width = bitmap.width
@@ -27,10 +28,10 @@ export const canShare = typeof navigator !== 'undefined' && 'share' in navigator
 export async function shareItem(item: Item) {
   if (hasContent(item)) {
     const blob = await readBlob(item)
-    if (!blob) throw new Error('Sin contenido')
+    if (!blob) throw new Error(t('item.noContent'))
     const file = new File([blob], item.name ?? 'dreambook', { type: mimeOf(item) || blob.type })
     if (navigator.canShare?.({ files: [file] })) return navigator.share({ files: [file] })
-    throw new Error('No se puede compartir este archivo')
+    throw new Error(t('item.cantShareFile'))
   }
   if (/^https?:/.test(item.text ?? '')) return navigator.share({ url: item.text, title: hostname(item.text) })
   return navigator.share({ text: item.text })
@@ -40,6 +41,6 @@ export async function shareItem(item: Item) {
 export function itemTitle(item: Item) {
   if (item.name) return item.name
   if (item.kind === 'link' || (item.text && /^https?:/.test(item.text))) return hostname(item.text)
-  if (item.kind === 'color') return item.text ?? 'Color'
-  return item.text?.split('\n')[0].slice(0, 80) || 'Elemento'
+  if (item.kind === 'color') return item.text ?? kindName('color')
+  return item.text?.split('\n')[0].slice(0, 80) || t('item.untitled')
 }

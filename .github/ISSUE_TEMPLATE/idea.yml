@@ -1,0 +1,11 @@
+name: Una idea
+description: Propón algo nuevo para Dreambook.
+labels: [enhancement]
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: La idea
+      description: Para qué te serviría y cómo te la imaginas.
+    validations:
+      required: true

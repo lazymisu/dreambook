@@ -15,6 +15,7 @@
 // En memoria, `item.file` es la ruta del binario relativa al vault; las notas y el código traen el texto
 // leído del archivo y no exponen `file` (para la UI no son contenido binario).
 import { guessLang, type Lang } from '../highlight'
+import { t } from '../i18n'
 import { kindFromMime } from '../detect'
 import type { Board, Item, ItemKind } from '../types'
 import { basename, dirname, join, type VaultFs } from './fs'
@@ -58,7 +59,7 @@ const isTrash = (dir: string) => dir === TRASH || dir.startsWith(`${TRASH}/`)
 const RESERVED = /^(con|prn|aux|nul|com\d|lpt\d)$/i
 
 /** Nombre válido en macOS, Windows y Linux: sin `/ \ : * ? " < > |`, sin punto inicial y de largo razonable. */
-export function safeName(input: string, fallback = 'Sin título') {
+export function safeName(input: string, fallback = t('item.defaultName')) {
   let name = input
     .replace(/[\\/:*?"<>|\u0000-\u001f\u007f]/g, ' ')
     .replace(/\s+/g, ' ')
@@ -105,8 +106,8 @@ const stamp = (t: number) => new Date(t).toISOString().slice(0, 19).replace('T',
 
 /** Nombre legible para el archivo nuevo de un elemento. */
 function fileNameFor(item: Item) {
-  if (item.kind === 'text') return `${safeName(item.text?.split('\n')[0].slice(0, 40) ?? '', 'Nota')}.md`
-  if (item.kind === 'code') return `${safeName(item.name ? splitExt(item.name)[0] : '', 'Código')}.${CODE_EXT[guessLang(item.text ?? '')]}`
+  if (item.kind === 'text') return `${safeName(item.text?.split('\n')[0].slice(0, 40) ?? '', t('item.note'))}.md`
+  if (item.kind === 'code') return `${safeName(item.name ? splitExt(item.name)[0] : '', t('item.code'))}.${CODE_EXT[guessLang(item.text ?? '')]}`
   const mime = item.mime ?? item.blob?.type ?? ''
   if (item.name) {
     const name = safeName(item.name)
@@ -169,7 +170,7 @@ export function vaultStore(fs: VaultFs): VaultStore {
     const now = Date.now()
     info = (await readJson<VaultInfo>(join(SYS, 'vault.json'))) ?? { id: newId(), formatVersion: FORMAT_VERSION, createdAt: now }
     if (!(await fs.exists(join(SYS, 'vault.json')))) await writeJson(join(SYS, 'vault.json'), info)
-    if (info.formatVersion > FORMAT_VERSION) throw new Error('Este vault es de una versión más nueva de Dreambook')
+    if (info.formatVersion > FORMAT_VERSION) throw new Error(t('errors.vaultTooNew'))
     if (!(await fs.exists(join(SYS, 'device.json')))) await writeJson(join(SYS, 'device.json'), { deviceId: newId() })
 
     for (const e of await fs.readDir('')) if (e.isDir && !e.name.startsWith('.')) await loadBoard(e.name, true)
@@ -259,7 +260,7 @@ export function vaultStore(fs: VaultFs): VaultStore {
   async function boardDir(board: Board, prev?: BoardEntry) {
     if (board.deletedAt) return prev && isTrash(prev.dir) ? prev.dir : join(TRASH_BOARDS, board.id)
     if (prev && !isTrash(prev.dir) && prev.board.name === board.name) return prev.dir
-    const wanted = safeName(board.name, 'Tablero')
+    const wanted = safeName(board.name, t('item.board'))
     // Mismo nombre salvo mayúsculas: se renombra la carpeta tal cual.
     if (prev && !isTrash(prev.dir) && prev.dir.toLowerCase() === wanted.toLowerCase()) return wanted
     return uniqueFile('', wanted, prev && !isTrash(prev.dir) ? prev.dir : undefined)

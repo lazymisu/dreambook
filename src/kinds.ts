@@ -1,27 +1,20 @@
+import { currentLang, t } from './i18n'
 import type { ItemKind } from './types'
 
-export const KIND: Record<ItemKind, { one: string; many: string; saved: string }> = {
-  image: { one: 'Imagen', many: 'Imágenes', saved: 'Imagen guardada' },
-  video: { one: 'Video', many: 'Videos', saved: 'Video guardado' },
-  audio: { one: 'Sonido', many: 'Sonidos', saved: 'Sonido guardado' },
-  color: { one: 'Color', many: 'Colores', saved: 'Color guardado' },
-  code: { one: 'Código', many: 'Código', saved: 'Código guardado' },
-  text: { one: 'Nota', many: 'Notas', saved: 'Nota guardada' },
-  link: { one: 'Enlace', many: 'Enlaces', saved: 'Enlace guardado' },
-  file: { one: 'Archivo', many: 'Archivos', saved: 'Archivo guardado' },
-}
+/** Nombre del tipo en el idioma activo: "Imagen", "Imágenes" o "Imagen guardada". */
+export const kindName = (k: ItemKind, form: 'one' | 'many' | 'saved' = 'one') => t(`kinds.${k}.${form}`)
+/** "3 imágenes". */
+export const kindCount = (k: ItemKind, count: number) => t(`kinds.${k}.count`, { count })
 
 export const KIND_ORDER: ItemKind[] = ['image', 'video', 'color', 'text', 'code', 'link', 'audio', 'file']
 
-export const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`
-
-const rtf = new Intl.RelativeTimeFormat('es', { numeric: 'auto' })
-export function timeAgo(t: number) {
-  const s = (t - Date.now()) / 1000
+export function timeAgo(time: number) {
+  const rtf = new Intl.RelativeTimeFormat(currentLang(), { numeric: 'auto' })
+  const s = (time - Date.now()) / 1000
   const steps: [number, Intl.RelativeTimeFormatUnit][] = [[60, 'second'], [60, 'minute'], [24, 'hour'], [30, 'day'], [12, 'month']]
   let v = s
   for (const [size, unit] of steps) {
-    if (Math.abs(v) < size) return unit === 'second' ? 'hace un momento' : rtf.format(Math.round(v), unit)
+    if (Math.abs(v) < size) return unit === 'second' ? t('time.justNow') : rtf.format(Math.round(v), unit)
     v /= size
   }
   return rtf.format(Math.round(v), 'year')
