@@ -1,4 +1,4 @@
-import { AnimatePresence, motion } from 'motion/react'
+import { motion } from 'motion/react'
 import { t } from './i18n'
 import { openSettings } from './nav'
 import { useCallback, useEffect, useRef, useState } from 'react'
@@ -32,8 +32,7 @@ export function Home({ vault, onLeaveVault }: Props) {
   const [searching, setSearching] = useState(false)
   const search = useRef<SearchHandle>(null)
   const cols = useColumns()
-  // Clic derecho sobre un tablero y las hojas de renombrar / eliminar.
-  const [menu, setMenu] = useState<{ x: number; y: number; board: BoardSummary }>()
+  // Hojas de renombrar / eliminar.
   const [target, setTarget] = useState<{ board: BoardSummary; panel: 'rename' | 'delete' }>()
   const [rename, setRename] = useState('')
 
@@ -55,20 +54,6 @@ export function Home({ vault, onLeaveVault }: Props) {
     load()
   }, [load])
   const press = usePressReorder({ list: boards ?? [], actionsFor, onReorder, disabled: searching })
-
-  useEffect(() => {
-    if (!menu) return
-    const close = () => setMenu(undefined)
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && close()
-    addEventListener('click', close)
-    addEventListener('scroll', close)
-    addEventListener('keydown', onKey)
-    return () => {
-      removeEventListener('click', close)
-      removeEventListener('scroll', close)
-      removeEventListener('keydown', onKey)
-    }
-  }, [menu])
 
   useEffect(() => {
     load()
@@ -185,7 +170,8 @@ export function Home({ vault, onLeaveVault }: Props) {
                 e.preventDefault()
                 // En el celular el clic largo ya abre el halo.
                 if (e.nativeEvent instanceof PointerEvent && e.nativeEvent.pointerType === 'touch') return
-                setMenu({ x: Math.min(e.clientX, innerWidth - 220), y: Math.min(e.clientY, innerHeight - 110), board: b })
+                // Con el mouse, la misma ruleta que al mantener presionado.
+                press.showMenu(b, e.currentTarget)
               }}
             >
               <motion.div
@@ -226,29 +212,6 @@ export function Home({ vault, onLeaveVault }: Props) {
       </motion.div>
 
       <Halo state={press.menuFor} hot={press.hot} onClose={press.closeMenu} />
-
-      <AnimatePresence>
-        {menu && (
-          <motion.div
-            role="menu"
-            initial={{ opacity: 0, scale: 0.96 }}
-            animate={{ opacity: 1, scale: 1 }}
-            exit={{ opacity: 0, transition: { duration: 0.1 } }}
-            transition={{ duration: 0.15, ease }}
-            style={{ left: menu.x, top: menu.y, transformOrigin: 'top left' }}
-            className="glass fixed z-40 flex w-52 flex-col rounded-2xl p-1.5"
-          >
-            <button role="menuitem" className="flex items-center gap-2.5 rounded-xl border-0 bg-transparent px-3 py-2.5 text-left text-sm hover:bg-soft" onClick={() => startRename(menu.board)}>
-              <IconPencil size={16} />
-              {t('common.rename')}
-            </button>
-            <button role="menuitem" className="flex items-center gap-2.5 rounded-xl border-0 bg-transparent px-3 py-2.5 text-left text-sm text-[#ff8a8a] hover:bg-soft" onClick={() => setTarget({ board: menu.board, panel: 'delete' })}>
-              <IconTrash size={16} />
-              {t('common.delete')}
-            </button>
-          </motion.div>
-        )}
-      </AnimatePresence>
 
       <Sheet open={target?.panel === 'rename'} onClose={() => setTarget(undefined)} title={t('home.renameBoard')}>
         <form

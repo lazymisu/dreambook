@@ -377,6 +377,7 @@ export const en: typeof es = {
     about: {
       tagline: 'Save everything that inspires you.',
       version: 'Version {{version}}',
+      madeBy: 'Made by',
       repo: 'Source code',
       credits: 'Credits',
       creditsBody: 'Geist typeface (SIL OFL). Design and interaction guides by Emil Kowalski (MIT). Made with React, Tauri and i18next.',

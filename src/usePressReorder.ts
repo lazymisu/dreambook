@@ -222,5 +222,5 @@ export function usePressReorder<T extends { id: string }>({ list, actionsFor, on
     return true
   }
 
-  return { visible, menuFor, hot, armed, dragId, dragX, dragY, pressStart, consumeClick, closeMenu, lifted: (id: string) => dragId === id || armed === id || menuFor?.itemId === id }
+  return { visible, menuFor, hot, armed, dragId, dragX, dragY, pressStart, consumeClick, showMenu, closeMenu, lifted: (id: string) => dragId === id || armed === id || menuFor?.itemId === id }
 }

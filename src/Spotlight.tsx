@@ -213,10 +213,9 @@ export const Spotlight = forwardRef<SpotlightHandle, Props>(function Spotlight({
               )}
             </AnimatePresence>
           </div>
-          {/* En escritorio los botones se quedan al escribir (nada cambia de tamaño); en el celular se pliegan
-              animando su ancho, así la cápsula crece sin deformar el texto. */}
+          {/* Al escribir, los botones se pliegan animando su ancho: la cápsula crece sin deformar el texto. */}
           <AnimatePresence initial={false}>
-            {(desktop || !has) &&
+            {!has &&
               [
                 { key: 'paste', label: t('common.paste'), icon: <IconClipboard size={20} />, fn: onPaste },
                 { key: 'camera', label: t('common.camera'), icon: <IconCamera size={21} />, fn: onCamera },

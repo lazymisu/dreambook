@@ -8,6 +8,7 @@ import { getSettings } from './settings'
 export type Diagnostics = Record<string, string | number | boolean>
 
 export const REPO = 'https://github.com/lazymisu/dreambook'
+export const AUTHOR = 'https://github.com/lazymisu'
 
 /** Quita el nombre de usuario de una ruta. */
 export const homeless = (path: string) => path.replace(/^\/Users\/[^/]+|^\/home\/[^/]+|^[A-Z]:\\Users\\[^\\]+/, '~')

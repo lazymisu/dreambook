@@ -1,10 +1,12 @@
-import { REPO } from '../diagnostics'
+import { AUTHOR, REPO } from '../diagnostics'
 import { t } from '../i18n'
 import { IconExternal } from '../icons'
 import { openExternal } from '../platform'
 import { updateSettings, useSettings } from '../settings'
 import { checkForUpdates, installUpdate, updatesSupported, useUpdate } from '../updater'
 import { Group, Row, rowButton, Toggle } from './ui'
+
+const linkRow = 'press flex min-h-14 w-full items-center gap-3 border-0 bg-transparent px-4 text-left text-[15px] font-medium text-fg'
 
 function Updates() {
   const s = useSettings()
@@ -53,7 +55,13 @@ export function About() {
       </div>
       {updatesSupported() && <Updates />}
       <Group>
-        <button className="press flex min-h-14 w-full items-center gap-3 border-0 bg-transparent px-4 text-left text-[15px] font-medium text-fg" onClick={() => void openExternal(REPO)}>
+        <button className={linkRow} onClick={() => void openExternal(AUTHOR)}>
+          <span className="flex-1">
+            {t('settings.about.madeBy')} <span className="text-accent">@lazymisu</span>
+          </span>
+          <IconExternal size={17} />
+        </button>
+        <button className={linkRow} onClick={() => void openExternal(REPO)}>
           <span className="flex-1">{t('settings.about.repo')}</span>
           <IconExternal size={17} />
         </button>

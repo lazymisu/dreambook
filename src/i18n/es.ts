@@ -377,6 +377,7 @@ export const es = {
     about: {
       tagline: 'Guarda todo lo que te inspira.',
       version: 'Versión {{version}}',
+      madeBy: 'Hecho por',
       repo: 'Código fuente',
       credits: 'Créditos',
       creditsBody: 'Tipografía Geist (SIL OFL). Guías de diseño e interacción de Emil Kowalski (MIT). Hecho con React, Tauri y i18next.',
