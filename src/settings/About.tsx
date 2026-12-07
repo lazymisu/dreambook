@@ -1,3 +1,5 @@
+import { useState } from 'react'
+import { deviceId } from '../analytics'
 import { AUTHOR, REPO } from '../diagnostics'
 import { t } from '../i18n'
 import { IconExternal } from '../icons'
@@ -42,6 +44,26 @@ function Updates() {
   )
 }
 
+function DeviceId() {
+  const [copied, setCopied] = useState(false)
+  const id = deviceId()
+  return (
+    <Row label={t('settings.about.deviceId')} hint={<span className="select-text break-all font-mono text-xs">{id}</span>} stack>
+      <button
+        className={rowButton}
+        onClick={() =>
+          void navigator.clipboard.writeText(id).then(() => {
+            setCopied(true)
+            setTimeout(() => setCopied(false), 1500)
+          })
+        }
+      >
+        {copied ? t('common.copied') : t('common.copy')}
+      </button>
+    </Row>
+  )
+}
+
 export function About() {
   return (
     <>
@@ -65,6 +87,9 @@ export function About() {
           <span className="flex-1">{t('settings.about.repo')}</span>
           <IconExternal size={17} />
         </button>
+      </Group>
+      <Group>
+        <DeviceId />
       </Group>
       <Group>
         <Row label={t('settings.about.credits')} hint={t('settings.about.creditsBody')} />

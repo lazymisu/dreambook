@@ -1,6 +1,8 @@
 // Datos para depurar y para los reportes: versión, sistema, store y cantidades.
 // Nunca incluye contenido de los tableros, y las rutas van con "~" en lugar de la carpeta del usuario.
 import { activeStore } from './db'
+import { deviceId } from './analytics'
+import { getFlag, KNOWN_FLAGS, type FlagKey } from './flags'
 import { currentLang, t } from './i18n'
 import { isTauri } from './platform'
 import { getSettings } from './settings'
@@ -53,7 +55,7 @@ async function vault(): Promise<Diagnostics> {
 
 export async function collectDiagnostics(): Promise<Diagnostics> {
   const s = getSettings()
-  const flags = Object.entries(s.flags).filter(([, on]) => on).map(([k]) => k)
+  const flags = (Object.keys(KNOWN_FLAGS) as FlagKey[]).map((k) => `${k}=${String(getFlag(k))}`)
   return {
     version: __APP_VERSION__,
     commit: __COMMIT__,
@@ -62,7 +64,9 @@ export async function collectDiagnostics(): Promise<Diagnostics> {
     appearance: `${s.theme} · ${s.accent} · ${s.cardSize}${s.reduceMotion === 'always' ? ' · reduce' : ''}`,
     screen: `${innerWidth}×${innerHeight} @${devicePixelRatio}x`,
     online: navigator.onLine,
-    ...(flags.length ? { flags: flags.join(', ') } : {}),
+    flags: flags.join(', '),
+    device: deviceId(),
+    analytics: s.analytics,
     ...(await vault()),
     ...(await data()),
   }

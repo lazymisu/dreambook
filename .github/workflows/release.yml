@@ -106,6 +106,8 @@ jobs:
           # Llave del updater (obligatoria): firma los paquetes que descarga la app.
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+          # Clave pública de PostHog (una variable, no un secreto: va dentro de la app). Sin ella no se envían estadísticas.
+          VITE_POSTHOG_KEY: ${{ vars.VITE_POSTHOG_KEY }}
         with:
           tagName: v__VERSION__
           releaseName: Dreambook v__VERSION__

@@ -22,8 +22,12 @@ export interface Settings {
   autoUpdate: boolean
   /** Versión de la bienvenida que ya se completó (0 = nunca) y el paso donde quedó. */
   onboarding: { version: number; step?: number; doneAt?: number; forced?: boolean }
-  /** Funciones experimentales (sección Desarrollador). */
-  flags: Record<string, boolean>
+  /** Estadísticas anónimas de uso (PostHog). Activas por defecto, pero no salen hasta mostrar el aviso. */
+  analytics: boolean
+  /** Cuándo se mostró el aviso de estadísticas (bienvenida o banner). */
+  analyticsNoticeAt?: number
+  /** Overrides locales de feature flags (sección Desarrollador); ver flags.ts. */
+  flags: Record<string, boolean | string>
 }
 
 export const ACCENTS: Accent[] = ['violeta', 'azul', 'verde', 'ambar', 'rosa']
@@ -39,6 +43,7 @@ export const DEFAULTS: Settings = {
   confirmDelete: true,
   autoUpdate: true,
   onboarding: { version: 0 },
+  analytics: true,
   flags: {},
 }
 

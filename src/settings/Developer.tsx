@@ -3,7 +3,43 @@ import { collectDiagnostics, diagnosticsText, type Diagnostics } from '../diagno
 import { t } from '../i18n'
 import { debugBuild, isTauri } from '../platform'
 import { resetSettings, updateSettings, useSettings } from '../settings'
-import { Group, Row, rowButton, SectionTitle, Toggle } from './ui'
+import { remoteFlag } from '../analytics'
+import { getFlag, KNOWN_FLAGS, type FlagKey } from '../flags'
+import { Group, Row, rowButton, SectionTitle, Segmented } from './ui'
+
+/** Cada flag conocido con su valor de PostHog y un override local para probar variantes. */
+function Flags() {
+  const s = useSettings()
+  return (
+    <Group title={t('settings.developer.flags')} note={t('settings.developer.flagsHint')}>
+      {(Object.keys(KNOWN_FLAGS) as FlagKey[]).map((key) => {
+        const info = KNOWN_FLAGS[key]
+        const override = s.flags[key]
+        const remote = 'local' in info ? undefined : remoteFlag(key)
+        return (
+          <Row
+            key={key}
+            stack
+            label={<span className="font-mono text-[14px]">{key}</span>}
+            hint={`${info.description} (${remote === undefined ? '–' : String(remote)} → ${String(getFlag(key))})`}
+          >
+            <Segmented<string>
+              label={key}
+              value={override === undefined ? 'auto' : String(override)}
+              onChange={(v) => {
+                const flags = { ...s.flags }
+                if (v === 'auto') delete flags[key]
+                else flags[key] = v === 'true' ? true : v === 'false' ? false : v
+                updateSettings({ flags })
+              }}
+              options={[{ value: 'auto', label: t('settings.developer.flagAuto') }, ...info.values.map((v) => ({ value: String(v), label: String(v) }))]}
+            />
+          </Row>
+        )
+      })}
+    </Group>
+  )
+}
 
 const action = 'press flex min-h-12 w-full items-center border-0 bg-transparent px-4 text-left text-[15px] font-medium text-fg disabled:opacity-50'
 
@@ -112,9 +148,9 @@ export function Developer({ notify }: { notify: (text: string) => void }) {
           onClick={() => {
             if (!confirmReset) return setConfirmReset(true)
             // La bienvenida ya hecha se conserva: restablecer no debe volver a mostrarla.
-            const onboarding = s.onboarding
+            const { onboarding, analyticsNoticeAt } = s
             resetSettings()
-            updateSettings({ onboarding })
+            updateSettings({ onboarding, analyticsNoticeAt })
             setConfirmReset(false)
             notify(t('settings.developer.resetDone'))
           }}
@@ -123,11 +159,7 @@ export function Developer({ notify }: { notify: (text: string) => void }) {
         </button>
       </Group>
 
-      <Group title={t('settings.developer.experiments')} note={t('settings.developer.experimentsHint')}>
-        <Row label={t('settings.developer.flagSync')} hint={t('settings.developer.flagSyncHint')} htmlFor="flag-sync">
-          <Toggle id="flag-sync" checked={!!s.flags.sync} onChange={(on) => updateSettings({ flags: { ...s.flags, sync: on } })} />
-        </Row>
-      </Group>
+      <Flags />
     </>
   )
 }

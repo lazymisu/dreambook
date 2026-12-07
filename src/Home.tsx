@@ -1,4 +1,5 @@
 import { motion } from 'motion/react'
+import { track } from './analytics'
 import { t } from './i18n'
 import { openSettings } from './nav'
 import { useCallback, useEffect, useRef, useState } from 'react'
@@ -83,6 +84,7 @@ export function Home({ vault, onLeaveVault }: Props) {
         <Onboarding
           onCreate={async (n) => {
             const board = await createBoard(n)
+            track('tablero_creado')
             location.hash = board.id
           }}
         />
@@ -259,6 +261,7 @@ export function Home({ vault, onLeaveVault }: Props) {
             e.preventDefault()
             if (!name.trim()) return
             const board = await createBoard(name.trim())
+            track('tablero_creado')
             setName('')
             setCreating(false)
             location.hash = board.id

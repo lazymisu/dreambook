@@ -3,11 +3,13 @@
 // así que si se cierra la app retoma donde quedó.
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
 import { useEffect, useState, type ReactNode } from 'react'
+import { analyticsConfigured, track } from './analytics'
 import { t } from './i18n'
 import { IconBack } from './icons'
 import { ease } from './ItemCard'
 import { isTauri } from './platform'
-import { getSettings, updateSettings } from './settings'
+import { getSettings, updateSettings, useSettings } from './settings'
+import { Toggle } from './settings/ui'
 import { CameraStep } from './welcome/CameraStep'
 import { Hello } from './welcome/Hello'
 import { InstallStep, installAvailable } from './welcome/InstallStep'
@@ -78,12 +80,18 @@ export function Welcome({ vault, onVault, onDone }: Props) {
     setDir(to > i ? 1 : -1)
     setIndex(to)
   }
+  const settings = useSettings()
+  // Al terminar, el aviso de estadísticas ya se leyó (está en el último paso).
+  const finish = () => {
+    updateSettings({ analyticsNoticeAt: getSettings().analyticsNoticeAt ?? Date.now() })
+    finishWelcome()
+    track('bienvenida_completada', { count: steps.length })
+    onDone()
+  }
   const next = () => {
     if (step.blocked) return
-    if (last) {
-      finishWelcome()
-      onDone()
-    } else go(i + 1)
+    if (last) finish()
+    else go(i + 1)
   }
 
   // Enter avanza (fuera de campos de texto); Escape no cierra: la bienvenida se completa o se salta paso a paso.
@@ -141,6 +149,12 @@ export function Welcome({ vault, onVault, onDone }: Props) {
       </div>
 
       <footer className="relative mx-auto flex w-full max-w-[460px] flex-none flex-col items-center gap-3 px-6 pb-[calc(24px+env(safe-area-inset-bottom))] pt-3">
+        {last && analyticsConfigured() && (
+          <label htmlFor="welcome-analytics" className="flex w-full items-center gap-3 rounded-2xl bg-soft px-4 py-3 text-left text-[13px] leading-snug text-muted">
+            <span className="flex-1">{t('welcome.analytics')}</span>
+            <Toggle id="welcome-analytics" checked={settings.analytics} onChange={(analytics) => updateSettings({ analytics })} />
+          </label>
+        )}
         <button className={`${bigButton} ${step.blocked ? 'invisible' : ''}`} disabled={step.blocked} onClick={next}>
           {i === 0 ? t('welcome.start') : last ? (hasBoards ? t('welcome.finishBoards') : t('welcome.finish')) : t('welcome.next')}
         </button>
@@ -149,10 +163,8 @@ export function Welcome({ vault, onVault, onDone }: Props) {
           tabIndex={step.optional ? 0 : -1}
           onClick={() => {
             // "Ahora no" en el último paso también termina.
-            if (last) {
-              finishWelcome()
-              onDone()
-            } else go(i + 1)
+            if (last) finish()
+            else go(i + 1)
           }}
         >
           {t('welcome.skip')}

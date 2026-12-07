@@ -6,7 +6,8 @@ import { t } from './i18n'
 import { IconBack, IconBug, IconChevronRight, IconClose, IconCode, IconFolder, IconGear, IconInfo, IconKeyboard, IconPalette, IconShield, IconSync } from './icons'
 import { ease } from './ItemCard'
 import { openSettings } from './nav'
-import { useSettings } from './settings'
+import { track } from './analytics'
+import { useFlag, useIsDeveloper } from './flags'
 import { About } from './settings/About'
 import { Appearance } from './settings/Appearance'
 import { Developer } from './settings/Developer'
@@ -36,25 +37,34 @@ interface Entry {
 }
 
 export function Settings({ section, vault, onClose, onLeaveVault }: Props) {
-  const settings = useSettings()
+  const sync = useFlag('sync')
+  const developer = useIsDeveloper()
+  // Experimento: ¿hace falta la sección Apariencia? En "test" no se muestra (la bienvenida la mantiene).
+  const noAppearance = useFlag('ajustes-sin-apariencia') === 'test'
   const { toast, show, hide } = useToast()
   const desktop = isDesktop()
   const panel = useRef<HTMLDivElement>(null)
 
   const entries: Entry[] = [
     { id: 'general', label: t('settings.sections.general'), icon: <IconGear size={18} /> },
-    { id: 'appearance', label: t('settings.sections.appearance'), icon: <IconPalette size={18} /> },
+    ...(noAppearance ? [] : [{ id: 'appearance' as const, label: t('settings.sections.appearance'), icon: <IconPalette size={18} /> }]),
     { id: 'vault', label: vault ? t('settings.sections.vault') : t('settings.sections.storage'), icon: <IconFolder size={18} /> },
     { id: 'permissions', label: t('settings.sections.permissions'), icon: <IconShield size={18} /> },
     { id: 'shortcuts', label: t('settings.sections.shortcuts'), icon: <IconKeyboard size={18} /> },
-    ...(settings.flags.sync ? [{ id: 'sync' as const, label: t('settings.sections.sync'), icon: <IconSync size={18} /> }] : []),
-    { id: 'developer', label: t('settings.sections.developer'), icon: <IconCode size={18} /> },
+    ...(sync ? [{ id: 'sync' as const, label: t('settings.sections.sync'), icon: <IconSync size={18} /> }] : []),
+    // Solo quien desarrolla la app (flag `developer` o build de desarrollo).
+    ...(developer ? [{ id: 'developer' as const, label: t('settings.sections.developer'), icon: <IconCode size={18} /> }] : []),
     { id: 'report', label: t('settings.sections.report'), icon: <IconBug size={18} /> },
     { id: 'about', label: t('settings.sections.about'), icon: <IconInfo size={18} /> },
   ]
   const known = entries.find((e) => e.id === section)?.id
   // En escritorio siempre hay una sección a la vista; en el celular, sin sección se ve la lista.
   const current: SectionId | undefined = known ?? (desktop ? 'general' : undefined)
+
+  useEffect(() => track('ajustes_abiertos'), [])
+  useEffect(() => {
+    if (current) track('ajustes_seccion', { section: current })
+  }, [current])
 
   // En escritorio cambiar de sección no suma pasos al historial: "atrás" cierra Ajustes de una vez.
   const go = (id: SectionId) => openSettings(id, desktop)

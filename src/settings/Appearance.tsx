@@ -1,6 +1,13 @@
 import { motion } from 'motion/react'
 import { t } from '../i18n'
-import { ACCENTS, updateSettings, useSettings, type Theme } from '../settings'
+import { track } from '../analytics'
+import { ACCENTS, updateSettings, useSettings, type Settings, type Theme } from '../settings'
+
+/** Cambia un ajuste de apariencia y lo registra (sirve para el experimento ajustes-sin-apariencia). */
+const change = (patch: Partial<Settings>) => {
+  updateSettings(patch)
+  for (const [setting, value] of Object.entries(patch)) track('apariencia_cambiada', { setting, value: String(value) })
+}
 import { Group, Row, SectionTitle, Segmented, Toggle } from './ui'
 
 // Colores fijos de cada tema para las miniaturas (no dependen del tema actual).
@@ -43,7 +50,7 @@ export function ThemePicker() {
   return (
     <div role="radiogroup" aria-label={t('settings.theme')} className="grid grid-cols-3 gap-3 p-3">
       {themes.map((o) => (
-        <button key={o.value} role="radio" aria-checked={s.theme === o.value} onClick={() => updateSettings({ theme: o.value })} className="press flex flex-col items-center gap-2 border-0 bg-transparent p-0 text-fg">
+        <button key={o.value} role="radio" aria-checked={s.theme === o.value} onClick={() => change({ theme: o.value })} className="press flex flex-col items-center gap-2 border-0 bg-transparent p-0 text-fg">
           <div className={`w-full rounded-[14px] p-[3px] ring-2 transition-shadow ${s.theme === o.value ? 'ring-accent' : 'ring-transparent'}`}>
             <Preview theme={o.value} />
           </div>
@@ -66,7 +73,7 @@ export function AccentPicker({ className = 'p-4' }: { className?: string }) {
           aria-checked={s.accent === a}
           aria-label={t(`settings.accents.${a}`)}
           title={t(`settings.accents.${a}`)}
-          onClick={() => updateSettings({ accent: a })}
+          onClick={() => change({ accent: a })}
           // Cada muestra toma su color con el mismo mecanismo que <html> (ver .accent-swatch en styles.css).
           data-accent={a}
           className="accent-swatch press relative grid size-10 place-items-center rounded-full border-0 p-0"
@@ -94,7 +101,7 @@ export function Appearance() {
           <Segmented
             label={t('settings.cardSize')}
             value={s.cardSize}
-            onChange={(cardSize) => updateSettings({ cardSize })}
+            onChange={(cardSize) => change({ cardSize })}
             options={[
               { value: 'compacto', label: t('settings.compact') },
               { value: 'normal', label: t('settings.normal') },
@@ -103,7 +110,7 @@ export function Appearance() {
           />
         </Row>
         <Row label={t('settings.reduceMotion')} hint={t('settings.reduceMotionHint')} htmlFor="reduce-motion">
-          <Toggle id="reduce-motion" checked={s.reduceMotion === 'always'} onChange={(on) => updateSettings({ reduceMotion: on ? 'always' : 'system' })} />
+          <Toggle id="reduce-motion" checked={s.reduceMotion === 'always'} onChange={(on) => change({ reduceMotion: on ? 'always' : 'system' })} />
         </Row>
       </Group>
     </>
