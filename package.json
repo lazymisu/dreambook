@@ -24,7 +24,9 @@
     "@tauri-apps/plugin-log": "^2.10.2",
     "@tauri-apps/plugin-opener": "^2.7.3",
     "@tauri-apps/plugin-os": "^2.4.0",
+    "@tauri-apps/plugin-process": "~2.4.0",
     "@tauri-apps/plugin-store": "^2.5.1",
+    "@tauri-apps/plugin-updater": "~2.14.1",
     "@tauri-apps/plugin-window-state": "^2.5.1",
     "fflate": "^0.8.3",
     "i18next": "^27.2.11",
@@ -49,5 +51,13 @@
     "vitest": "^5.1.2"
   },
   "type": "module",
-  "private": true
+  "private": true,
+  "overrides": {
+    "workbox-build": {
+      "glob": "^14.0.8"
+    },
+    "glob": {
+      "minimatch": "^11.0.10"
+    }
+  }
 }

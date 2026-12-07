@@ -22,6 +22,12 @@ export function parseUrl(input: string): URL | null {
   }
 }
 
+/**
+ * La URL tal cual si es http(s); si no, nada. Se usa antes de ponerla en un src/href o abrirla:
+ * un .zip importado o un vault editado a mano podría traer `javascript:` u otros esquemas.
+ */
+export const safeUrl = (value?: string | null) => (value && parseUrl(value) ? value.trim() : undefined)
+
 export function kindFromUrl(url: URL): ItemKind {
   const path = url.pathname.toLowerCase()
   if (/\.(png|jpe?g|gif|webp|avif|svg)$/.test(path)) return 'image'
