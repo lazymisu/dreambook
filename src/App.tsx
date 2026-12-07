@@ -106,14 +106,30 @@ export function App() {
           await app.insert(
             [
               await PredefinedMenuItem.new({ item: 'Separator' }),
-              await MenuItem.new({ id: 'settings', text: t('settings.menuItem'), accelerator: 'CmdOrCtrl+,', action: () => openSettings() }),
+              await MenuItem.new({ id: 'settings', text: t('settings.menuItem'), accelerator: 'CmdOrCtrl+,' }),
             ],
             1,
           )
         await menu.setAsAppMenu()
       })
-      .catch(() => {})
+      .catch((e) => console.error('menú de la app', e))
   }, [lang])
+
+  // El clic en "Ajustes…" (o ⌘, que el menú intercepta) llega como evento desde Rust (lib.rs).
+  useEffect(() => {
+    if (!desktop) return
+    let off: (() => void) | undefined
+    let gone = false
+    void import('@tauri-apps/api/event').then(({ listen }) =>
+      listen('open-settings', () => {
+        if (!location.hash.startsWith('#ajustes')) openSettings()
+      }).then((un) => (gone ? un() : (off = un))),
+    )
+    return () => {
+      gone = true
+      off?.()
+    }
+  }, [])
 
   const leaveVault = async () => {
     await (await import('./vaultManager')).clearLastVault()

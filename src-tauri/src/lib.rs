@@ -31,6 +31,16 @@ pub fn run() {
   #[cfg(desktop)]
   let builder = builder.plugin(tauri_plugin_window_state::Builder::new().build());
 
+  // El ítem "Ajustes…" del menú de macOS se arma desde el frontend (para traducirlo), pero su
+  // acción en JS no siempre llega: el evento se reenvía desde aquí y la página lo escucha.
+  #[cfg(desktop)]
+  let builder = builder.on_menu_event(|app, event| {
+    if event.id().as_ref() == "settings" {
+      use tauri::Emitter;
+      let _ = app.emit("open-settings", ());
+    }
+  });
+
   builder
     .invoke_handler(tauri::generate_handler![vault::write_atomic, vault::hash_file, vault::allow_vault, vault::default_vault, system::camera_status, system::open_devtools])
     .run(tauri::generate_context!())
