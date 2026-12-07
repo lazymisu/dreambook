@@ -8,6 +8,7 @@ import { IconClose, IconCopy, IconDownload, IconExternal, IconFile, IconMove, Ic
 import { Code, ease, LinkPreviewCard } from './ItemCard'
 import { formatTime, hostname, isLight, kindName, timeAgo, waveBars } from './kinds'
 import { readBlob } from './db'
+import { safeUrl } from './detect'
 import { openExternal } from './platform'
 import { extension, formatBytes, hasContent, isGif, mimeOf, pdfPages, sizeOf, usePalette, useSource } from './media'
 import type { Item } from './types'
@@ -387,7 +388,7 @@ export function Detail(props: Props) {
 
   const layoutId = item.id === origin ? `media-${item.id}` : undefined
   const title = itemTitle(item)
-  const isUrl = /^https?:/.test(item.text ?? '')
+  const isUrl = !!safeUrl(item.text)
   const ext = extension(item)
 
   // Fondo: el propio elemento desenfocado, su color o un brillo según el tipo.
@@ -489,13 +490,13 @@ export function Detail(props: Props) {
       actions = [primaryButton(t('common.copy'), <IconCopy size={19} />, () => onCopy(item)), edit, move, del]
       break
     case 'link':
-      actions = [openLink(t('common.open'), item.text), circle('copy', t('detail.copyLink'), <IconCopy />, () => onCopy(item)), move, del]
+      actions = [openLink(t('common.open'), safeUrl(item.text)), circle('copy', t('detail.copyLink'), <IconCopy />, () => onCopy(item)), move, del]
       break
     case 'video':
     case 'audio':
       actions = hasContent(item)
         ? [<a key="dl" className="press flex h-14 items-center gap-2 rounded-full bg-[#f4f2f7] px-[22px] text-base font-semibold text-[#09090c] no-underline" href={src} download={item.name ?? `dreambook-${item.kind}`}><IconDownload size={19} />{t('common.download')}</a>, move, del]
-        : [openLink(t('common.open'), item.text), move, del]
+        : [openLink(t('common.open'), safeUrl(item.text)), move, del]
       break
     case 'file':
       actions = [openLink(t('common.open'), src), download, move, del]
