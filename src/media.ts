@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { currentLang } from './i18n'
 import { sourceUrl } from './db'
+import { safeUrl } from './detect'
 import type { Draft, Item } from './types'
 
 /** Si el elemento tiene contenido binario propio (en memoria o en la carpeta del vault). */
@@ -17,7 +18,8 @@ export function useSource(item?: Item) {
   const [url, setUrl] = useState<string>()
   useEffect(() => {
     const it = current.current
-    if (!it || !hasContent(it)) return setUrl(it?.text)
+    // Sin binario, el contenido es una URL externa: solo http(s).
+    if (!it || !hasContent(it)) return setUrl(safeUrl(it?.text))
     let alive = true
     let release: (() => void) | undefined
     sourceUrl(it).then(

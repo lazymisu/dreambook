@@ -2,11 +2,14 @@ import { draftFromBlob, draftFromText, parseUrl } from './detect'
 import { isTauri } from './platform'
 import type { Draft } from './types'
 
-/** Al copiar un GIF desde una web llega como PNG estático; recuperamos la URL original. */
-function gifUrlFromHtml(html: string): string | null {
-  if (!html) return null
-  const src = new DOMParser().parseFromString(html, 'text/html').querySelector('img')?.getAttribute('src')
-  const url = src ? parseUrl(src) : null
+/**
+ * Al copiar un GIF desde una web llega como PNG estático; recuperamos la URL original del primer <img>.
+ * Se lee el atributo con una expresión regular en vez de interpretar el HTML del portapapeles.
+ */
+export function gifUrlFromHtml(html: string): string | null {
+  const src = html?.match(/<img\b[^>]*?\ssrc\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/i)
+  const value = src ? (src[1] ?? src[2] ?? src[3]).replace(/&amp;/g, '&') : ''
+  const url = parseUrl(value)
   return url?.pathname.toLowerCase().endsWith('.gif') ? url.href : null
 }
 
