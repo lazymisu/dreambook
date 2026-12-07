@@ -126,7 +126,28 @@ Notas de lo hecho:
 - No hecho: `FsAccessVaultStore` para la web (opcional en el plan) e "Importar…" desde una carpeta (solo .zip).
 - Probado en macOS: abrir una carpeta con archivos y adoptarla, ver imágenes vía protocolo asset (también tras reiniciar), archivos y carpetas nuevos desde fuera aparecen solos, crear nota (queda como `.md`), renombrar tablero (renombra la carpeta y sanea `:`), borrar y deshacer. En la web: hoja "Este navegador" y exportar. Falta probar: crear un vault nuevo con el diálogo, importar un .zip en escritorio, Windows y Linux.
 
-## Fase 4 — Protocolo y motor de sincronización
+## Fase 3.5 — Ajustes, idiomas y bienvenida ✅ Hecha
+
+Se hizo antes de la Fase 4 porque una app que se instala necesita una pantalla de ajustes, los textos en más de un idioma y un primer arranque que explique los permisos en lugar de pedirlos sin aviso.
+
+- **Ajustes guardados** (`settings.ts`): idioma, tema, acento, tamaño de tarjetas, reducir movimiento, qué abrir al iniciar (escritorio), vistas previas de enlaces, estado de la bienvenida y experimentos. `useSettings()` con `useSyncExternalStore`; entre pestañas se sincroniza con el evento `storage`.
+  - **Desvío del plan**: se guardan en `localStorage` también en el escritorio (no en `plugin-store`). La lectura es síncrona, así que el tema y el idioma se aplican antes del primer render, sin parpadeo. Los vaults recientes siguen en `vaults.json`.
+  - El tema resuelto (`data-theme`) y el acento (`data-accent`) van en `<html>`; los tokens de `styles.css` dependen de eso, ya no de `prefers-color-scheme`. En Tauri, `setTheme` cambia también los semáforos.
+- **Idiomas** (`src/i18n/`): i18next + react-i18next. Español incluido; inglés con `import()` al elegirlo. Claves tipadas (`CustomTypeOptions`) y `i18n.test.ts` comprueba que ambos idiomas tengan las mismas claves y variables. Plurales con `_one`/`_other`; `timeAgo` y los tamaños usan `Intl` con el idioma activo; `colorName` arma "Azul claro" / "Light blue" con `colors.withMod`. Al cambiar de idioma `App` vuelve a montar las vistas (`key`).
+- **Pantalla de Ajustes** (`SettingsView.tsx` + `settings/*.tsx`): ruta `#ajustes/<sección>` sobre la vista actual; se abre con ⌘, / Ctrl+,, el engranaje del inicio, la hoja del vault o el menú "Ajustes…" de macOS (armado con `Menu.default()` desde JS). `nav.ts` cuenta los pasos en `history.state` para que cerrar vuelva justo a donde estabas. Escritorio: panel con barra lateral; celular: lista que entra a cada sección.
+  - Secciones: General, Apariencia, Vault/Almacenamiento, Permisos (`permissions.ts`), Atajos, Sincronización (solo con el experimento), Desarrollador, Reportar un problema y Acerca de.
+  - **Desarrollador**: diagnóstico (`diagnostics.ts`, sin contenido de tableros y con rutas en `~`), recargar, inspector web (`open_devtools`, feature `devtools`), carpeta de registros (`tauri-plugin-log` también en producción, con los errores del frontend), exportar diagnóstico, repetir la bienvenida, restablecer ajustes y experimentos.
+  - **Reportar**: arma la URL de un issue de GitHub ya lleno (cuerpo recortado a 6.000 caracteres) o copia el reporte. Plantillas en `.github/ISSUE_TEMPLATE/`. El repositorio es privado: solo sus colaboradores pueden abrir issues.
+- **Bienvenida** (`Welcome.tsx` + `welcome/*.tsx`): pasos con progreso guardado en `settings.onboarding.step`; termina en el `Onboarding` de siempre (primer tablero).
+  - Escritorio: Hola (idioma) → Dónde guardar (Documentos con "Esperando tu permiso…", ayuda si macOS lo niega, otra ubicación o un vault existente) → Cámara (opcional; `camera_status` lee AVFoundation en macOS) → Apariencia → Práctica de pegar.
+  - Web: Hola → Todo queda aquí (`storage.persist()`) → Instalar (solo si se puede: `beforeinstallprompt` o guía de iOS) → Apariencia → Práctica.
+  - No aparece a quien ya tiene vaults o tableros; `forced` la repite desde Desarrollador.
+  - `default_vault` pasó a ser un comando `async`: antes bloqueaba el hilo principal mientras macOS mostraba el aviso de Documentos, y por eso la ventana quedaba negra.
+- No hecho: vaciar la papelera del vault desde Ajustes (se deja para la Fase 4, porque las lápidas son parte de la sincronización); probar en Windows y Linux.
+
+## Fase 4 — Protocolo y motor de sincronización (en pausa)
+
+> En pausa mientras se hizo la Fase 3.5. Retomar desde aquí.
 
 **Protocolo v1** (documentado en `docs/sync-protocol.md`). Sincroniza **entidades lógicas, no rutas**, para que el store de IDB y el de la carpeta sincronicen igual:
 
