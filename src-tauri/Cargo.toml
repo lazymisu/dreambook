@@ -6,7 +6,7 @@ authors = []
 license = ""
 repository = ""
 edition = "2024"
-rust-version = "1.92"
+rust-version = "1.94"
 
 [lib]
 name = "dreambook_lib"
