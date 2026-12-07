@@ -389,6 +389,7 @@ export const es = {
     next: 'Continuar',
     skip: 'Ahora no',
     finish: 'Crear mi primer tablero',
+    finishBoards: 'Ir a mis tableros',
     hello: {
       title: 'Guarda todo lo que te inspira',
       body: 'Imágenes, GIFs, videos, sonidos, colores, código, notas y enlaces. Si se puede copiar, cabe en un tablero.',

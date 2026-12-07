@@ -87,4 +87,4 @@ export function issueBody({ kind, what, steps, diagnostics }: { kind: IssueKind;
 }
 
 export const issueUrl = (title: string, body: string, kind: IssueKind) =>
-  `${REPO}/issues/new?${new URLSearchParams({ title, body, labels: kind === 'bug' ? 'bug' : 'idea' })}`
+  `${REPO}/issues/new?${new URLSearchParams({ title, body, labels: kind === 'bug' ? 'bug' : 'enhancement' })}`

@@ -389,6 +389,7 @@ export const en: typeof es = {
     next: 'Continue',
     skip: 'Not now',
     finish: 'Create my first board',
+    finishBoards: 'Go to my boards',
     hello: {
       title: 'Save everything that inspires you',
       body: 'Images, GIFs, videos, sounds, colors, code, notes and links. If you can copy it, it fits on a board.',

@@ -1,6 +1,6 @@
 name: Una idea
 description: Propón algo nuevo para Dreambook.
-labels: [idea]
+labels: [enhancement]
 body:
   - type: textarea
     id: idea

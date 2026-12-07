@@ -44,6 +44,8 @@ export function Welcome({ vault, onVault, onDone }: Props) {
   const reduce = useReducedMotion()
   const [index, setIndex] = useState(() => getSettings().onboarding.step ?? 0)
   const [dir, setDir] = useState(1)
+  // Quien ya tiene tableros (p. ej. al repetir la bienvenida) no va a "crear el primero".
+  const [hasBoards, setHasBoards] = useState(false)
 
   const steps: Step[] = [
     { id: 'hello', view: <Hello /> },
@@ -66,6 +68,11 @@ export function Welcome({ vault, onVault, onDone }: Props) {
   useEffect(() => {
     updateSettings({ onboarding: { ...getSettings().onboarding, step: i } })
   }, [i])
+
+  useEffect(() => {
+    if (!last) return
+    void import('./db').then((db) => db.listBoards()).then((b) => setHasBoards(b.length > 0), () => {})
+  }, [last, vault])
 
   const go = (to: number) => {
     setDir(to > i ? 1 : -1)
@@ -135,7 +142,7 @@ export function Welcome({ vault, onVault, onDone }: Props) {
 
       <footer className="relative mx-auto flex w-full max-w-[460px] flex-none flex-col items-center gap-3 px-6 pb-[calc(24px+env(safe-area-inset-bottom))] pt-3">
         <button className={`${bigButton} ${step.blocked ? 'invisible' : ''}`} disabled={step.blocked} onClick={next}>
-          {i === 0 ? t('welcome.start') : last ? t('welcome.finish') : t('welcome.next')}
+          {i === 0 ? t('welcome.start') : last ? (hasBoards ? t('welcome.finishBoards') : t('welcome.finish')) : t('welcome.next')}
         </button>
         <button
           className={`press h-8 border-0 bg-transparent px-3 text-[14px] text-muted hover:text-fg ${step.optional ? '' : 'invisible'}`}
