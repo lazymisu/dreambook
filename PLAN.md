@@ -196,6 +196,15 @@ Verificación:
 - El deploy en Vercel sigue igual para la web.
 - Proceso completo y secretos en `docs/releases.md`.
 
+## v0.2.0 — Flags, experimentos y pulido de app ✅ Hecha
+
+- **Feature flags y A/B tests con PostHog** (nube UE): `src/analytics.ts` y `src/flags.ts`, lista de flags en `KNOWN_FLAGS`, overrides locales en Desarrollador. Guía en `docs/experimentos.md`.
+- **Estadísticas anónimas** activas con aviso (bienvenida o banner único) y un interruptor en Ajustes → General. Eventos en `SECURITY.md`.
+- **Desarrollador** solo con el flag `developer` (apuntado a los ids de tus dispositivos) o en builds de desarrollo. El id anónimo está en Acerca de.
+- **Primer experimento**: `ajustes-sin-apariencia`.
+- **Se siente como app**: sin "Inspeccionar" (DevTools solo en debug), sin menú del navegador ni seleccionar toda la interfaz, sin recargar con ⌘R en las versiones publicadas, CSP en Tauri y en Vercel (`vercel.json`).
+- Arreglos: clic derecho en un tablero abre la ruleta, el Spotlight oculta sus botones al escribir, "Hecho por @lazymisu" en Acerca de.
+
 ---
 
 ## Archivos clave

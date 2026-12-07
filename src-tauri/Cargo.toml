@@ -1,6 +1,6 @@
 [package]
 name = "dreambook"
-version = "0.1.0"
+version = "0.2.0"
 description = "Dreambook de escritorio: tableros de inspiración"
 authors = []
 license = ""
