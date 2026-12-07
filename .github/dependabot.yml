@@ -1,0 +1,34 @@
+# Revisión semanal de dependencias. Los PR van a develop, agrupados para no llenar la lista.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    target-branch: develop
+    schedule:
+      interval: weekly
+    groups:
+      tauri:
+        patterns: ['@tauri-apps/*']
+      dependencias:
+        patterns: ['*']
+        exclude-patterns: ['@tauri-apps/*']
+        update-types: [minor, patch]
+
+  - package-ecosystem: cargo
+    directory: /src-tauri
+    target-branch: develop
+    schedule:
+      interval: weekly
+    groups:
+      tauri:
+        patterns: ['tauri*']
+      dependencias:
+        patterns: ['*']
+        exclude-patterns: ['tauri*']
+        update-types: [minor, patch]
+
+  - package-ecosystem: github-actions
+    directory: /
+    target-branch: develop
+    schedule:
+      interval: weekly
