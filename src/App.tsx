@@ -2,6 +2,7 @@ import { AnimatePresence, motion, MotionConfig } from 'motion/react'
 import { lazy, Suspense, useEffect, useState } from 'react'
 import { BoardView } from './BoardView'
 import { Home } from './Home'
+import { currentLang, setLanguage } from './i18n'
 import { isMac, isTauri } from './platform'
 import { applyAppearance, resolvedTheme, useSettings } from './settings'
 
@@ -18,6 +19,16 @@ export function App() {
   // Escritorio: ruta del vault abierto; `null` = lanzador; `undefined` = abriendo el último. En la web siempre ''.
   const [vault, setVault] = useState<string | null | undefined>(desktop ? undefined : '')
   const settings = useSettings()
+  const [lang, setLang] = useState(currentLang)
+
+  // Idioma: los textos se leen al renderizar, así que al cambiarlo las vistas se montan de nuevo (key).
+  useEffect(() => {
+    const apply = () => void setLanguage(settings.language).then(() => setLang(currentLang()))
+    apply()
+    if (settings.language !== 'system') return
+    addEventListener('languagechange', apply)
+    return () => removeEventListener('languagechange', apply)
+  }, [settings.language])
 
   // Tema y acento: al cambiar el ajuste y, con "sistema", cuando cambia el del sistema.
   useEffect(() => {
@@ -77,6 +88,7 @@ export function App() {
       {vault === null && (
         <Suspense>
           <Vaults
+            key={lang}
             onOpen={(path) => {
               location.hash = ''
               setVault(path)
@@ -88,7 +100,7 @@ export function App() {
         {typeof vault === 'string' && (
           <motion.div
             // Con otro vault las vistas se montan de nuevo (se suscriben al store nuevo).
-            key={`${vault}|${boardId || 'home'}`}
+            key={`${lang}|${vault}|${boardId || 'home'}`}
             initial={{ opacity: 0, y: 8 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, transition: { duration: 0.08 } }}

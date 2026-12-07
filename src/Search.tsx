@@ -1,13 +1,14 @@
 // Búsqueda global como el Spotlight de añadir: una cápsula de vidrio sobre un velo, con los resultados flotando.
 // En escritorio va arriba al centro; en el celular, abajo, sobre el teclado.
 import { AnimatePresence, motion } from 'motion/react'
+import { t } from './i18n'
 import { forwardRef, useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react'
 import { itemTitle } from './actions'
 import { Cover, CoverCell } from './Cover'
 import { listAllItems, type BoardSummary } from './db'
 import { IconSearch } from './icons'
 import { ease } from './ItemCard'
-import { KIND, plural } from './kinds'
+import { kindName } from './kinds'
 import { isDesktop, Kbd, useKeyboardInset } from './Spotlight'
 import type { Item } from './types'
 
@@ -32,7 +33,7 @@ interface Result {
 const boardResult = (b: BoardSummary): Result => ({
   href: `#${b.id}`,
   title: b.name,
-  sub: `Tablero · ${plural(b.count, 'referencia', 'referencias')}`,
+  sub: t('search.board', { refs: t('common.references', { count: b.count }) }),
   thumb: <Cover items={b.cover.slice(0, 1)} />,
 })
 
@@ -60,12 +61,12 @@ export const Search = forwardRef<SearchHandle, Props>(function Search({ open, bo
     if (!q) return boards.slice(0, 5).map(boardResult)
     const names = new Map(boards.map((b) => [b.id, b.name]))
     const items = all
-      .filter((i) => `${i.text ?? ''} ${i.name ?? ''} ${KIND[i.kind].one}`.toLowerCase().includes(q))
+      .filter((i) => `${i.text ?? ''} ${i.name ?? ''} ${kindName(i.kind)}`.toLowerCase().includes(q))
       .slice(0, 30)
       .map<Result>((i) => ({
         href: `#${i.boardId}/${i.id}`,
         title: itemTitle(i),
-        sub: `${KIND[i.kind].one} · ${names.get(i.boardId) ?? ''}`,
+        sub: `${kindName(i.kind)} · ${names.get(i.boardId) ?? ''}`,
         thumb: <CoverCell item={i} className="size-full" />,
       }))
     return [...boards.filter((b) => b.name.toLowerCase().includes(q)).map(boardResult), ...items]
@@ -108,7 +109,7 @@ export const Search = forwardRef<SearchHandle, Props>(function Search({ open, bo
       <motion.div
         role={open ? 'dialog' : undefined}
         aria-modal={open || undefined}
-        aria-label={open ? 'Buscar' : undefined}
+        aria-label={open ? t('common.search') : undefined}
         aria-hidden={!open}
         className={`fixed z-50 flex ${desktop ? 'flex-col' : 'flex-col-reverse'} gap-2.5 ${open ? '' : 'pointer-events-none'}`}
         style={position}
@@ -118,7 +119,7 @@ export const Search = forwardRef<SearchHandle, Props>(function Search({ open, bo
       >
         <div className="glass flex h-[56px] items-center gap-3 rounded-full pl-4 pr-3">
           <span className="text-muted"><IconSearch size={20} /></span>
-          <label htmlFor="search" className="sr-only">Buscar</label>
+          <label htmlFor="search" className="sr-only">{t('common.search')}</label>
           <input
             ref={input}
             id="search"
@@ -126,7 +127,7 @@ export const Search = forwardRef<SearchHandle, Props>(function Search({ open, bo
             tabIndex={open ? 0 : -1}
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Buscar tableros y referencias"
+            placeholder={t('search.placeholder')}
             enterKeyHint="search"
             autoComplete="off"
             autoCorrect="off"
@@ -159,15 +160,15 @@ export const Search = forwardRef<SearchHandle, Props>(function Search({ open, bo
               key="results"
               ref={list}
               role="listbox"
-              aria-label={q ? 'Resultados' : 'Tableros recientes'}
+              aria-label={q ? t('search.results') : t('search.recent')}
               initial={{ opacity: 0, y: desktop ? -8 : 8, scale: 0.98 }}
               animate={{ opacity: 1, y: 0, scale: 1 }}
               exit={{ opacity: 0, transition: { duration: 0.1 } }}
               transition={{ duration: 0.2, ease }}
               className="glass no-scrollbar max-h-[min(52vh,440px)] overflow-y-auto rounded-3xl p-2"
             >
-              {!q && <div className="px-2.5 pb-1 pt-1.5 text-xs text-muted">Tableros recientes</div>}
-              {results.length === 0 && <p className="m-0 px-2.5 py-3 text-[15px] text-muted">Nada con “{query.trim()}”.</p>}
+              {!q && <div className="px-2.5 pb-1 pt-1.5 text-xs text-muted">{t('search.recent')}</div>}
+              {results.length === 0 && <p className="m-0 px-2.5 py-3 text-[15px] text-muted">{t('search.nothing', { query: query.trim() })}</p>}
               {results.map((r, i) => (
                 <a
                   key={r.href}
@@ -193,9 +194,9 @@ export const Search = forwardRef<SearchHandle, Props>(function Search({ open, bo
 
         {desktop && open && (
           <div className="flex justify-center gap-4 text-xs text-muted">
-            <span><Kbd>↑↓</Kbd> moverse</span>
-            <span><Kbd>↵</Kbd> abrir</span>
-            <span><Kbd>esc</Kbd> cerrar</span>
+            <span><Kbd>↑↓</Kbd> {t('search.hintMove')}</span>
+            <span><Kbd>↵</Kbd> {t('search.hintOpen')}</span>
+            <span><Kbd>esc</Kbd> {t('search.hintClose')}</span>
           </div>
         )}
       </motion.div>

@@ -1,4 +1,5 @@
 import { AnimatePresence, motion } from 'motion/react'
+import { t } from './i18n'
 import type { ReactNode } from 'react'
 
 export interface HaloAction {
@@ -65,7 +66,7 @@ export function Halo({ state, hot, onClose }: Props) {
             onPointerDown={onClose}
             onContextMenu={(e) => e.preventDefault()}
           />
-          <div key="halo" role="menu" aria-label="Acciones del elemento">
+          <div key="halo" role="menu" aria-label={t('halo.label')}>
             {state.actions.map((a, i) => {
               const p = state.points[i]
               const isHot = hot === a.key
@@ -113,8 +114,8 @@ export function Halo({ state, hot, onClose }: Props) {
             exit={{ opacity: 0 }}
             transition={{ duration: 0.2, delay: 0.15 }}
           >
-            <span className="touch-only">Desliza hasta una acción · mantén quieto para mover</span>
-            <span className="mouse-only">Elige una acción · mantén presionado para mover</span>
+            <span className="touch-only">{t('halo.hintTouch')}</span>
+            <span className="mouse-only">{t('halo.hintMouse')}</span>
           </motion.p>
         </>
       )}

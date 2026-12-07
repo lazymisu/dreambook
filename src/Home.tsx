@@ -1,10 +1,10 @@
 import { AnimatePresence, motion } from 'motion/react'
+import { t } from './i18n'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Cover } from './Cover'
 import { boardSummaries, createBoard, deleteBoard, renameBoard, reorderBoards, subscribe, type BoardSummary } from './db'
 import { Halo, type HaloAction } from './Halo'
 import { IconChevronDown, IconExpand, IconPencil, IconPlus, IconSearch, IconTrash } from './icons'
-import { plural } from './kinds'
 import { Library } from './Library'
 import { Onboarding } from './Onboarding'
 import { Search, type SearchHandle } from './Search'
@@ -43,9 +43,9 @@ export function Home({ vault, onLeaveVault }: Props) {
   }
   const actionsFor = useCallback(
     (b: BoardSummary): HaloAction[] => [
-      { key: 'open', label: 'Abrir', icon: <IconExpand />, run: () => (location.hash = b.id) },
-      { key: 'rename', label: 'Renombrar', icon: <IconPencil />, run: () => startRename(b) },
-      { key: 'delete', label: 'Eliminar', icon: <IconTrash />, run: () => setTarget({ board: b, panel: 'delete' }), danger: true },
+      { key: 'open', label: t('common.open'), icon: <IconExpand />, run: () => (location.hash = b.id) },
+      { key: 'rename', label: t('common.rename'), icon: <IconPencil />, run: () => startRename(b) },
+      { key: 'delete', label: t('common.delete'), icon: <IconTrash />, run: () => setTarget({ board: b, panel: 'delete' }), danger: true },
     ],
     [],
   )
@@ -124,7 +124,7 @@ export function Home({ vault, onLeaveVault }: Props) {
       <header className="relative mx-auto max-w-6xl px-5 pt-[max(24px,var(--safe-top))]">
         <div className="flex h-11 items-center justify-between gap-3">
           <button
-            aria-label={vault ? 'Opciones del vault' : 'Dónde se guarda'}
+            aria-label={vault ? t('home.vaultOptions') : t('home.whereSaved')}
             className="press -ml-2 flex h-9 min-w-0 items-center gap-1.5 rounded-full border-0 bg-transparent px-2 font-mono text-xs uppercase tracking-[0.14em] text-muted hover:bg-soft hover:text-fg"
             onClick={() => setLibrary(true)}
           >
@@ -132,8 +132,8 @@ export function Home({ vault, onLeaveVault }: Props) {
             <IconChevronDown size={14} />
           </button>
           <button
-            aria-label="Buscar"
-            title="Buscar (⌘K)"
+            aria-label={t('common.search')}
+            title={t('home.searchShortcut')}
             className="press glass grid size-11 flex-none place-items-center rounded-full p-0"
             onClick={() => {
               // El foco va dentro del toque para que iOS abra el teclado.
@@ -145,9 +145,9 @@ export function Home({ vault, onLeaveVault }: Props) {
           </button>
         </div>
         <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.35, ease }}>
-          <h1 className="mb-0 mt-7 text-[44px] font-semibold leading-none tracking-[-0.04em]">Tus tableros</h1>
+          <h1 className="mb-0 mt-7 text-[44px] font-semibold leading-none tracking-[-0.04em]">{t('home.title')}</h1>
           <p className="mt-2 text-[15px] text-muted">
-            {plural(boards.length, 'tablero', 'tableros')} · {plural(total, 'referencia', 'referencias')}
+            {t('common.boards', { count: boards.length })} · {t('common.references', { count: total })}
           </p>
         </motion.div>
       </header>
@@ -188,7 +188,7 @@ export function Home({ vault, onLeaveVault }: Props) {
                 </div>
                 <div className="min-w-0">
                   <div className="truncate text-base font-semibold tracking-[-0.01em]">{b.name}</div>
-                  <div className="mt-0.5 text-[13px] text-muted">{plural(b.count, 'referencia', 'referencias')}</div>
+                  <div className="mt-0.5 text-[13px] text-muted">{t('common.references', { count: b.count })}</div>
                 </div>
               </motion.div>
             </motion.a>
@@ -208,7 +208,7 @@ export function Home({ vault, onLeaveVault }: Props) {
           <div className="glass relative rounded-full p-1.5">
             <button className="press flex h-[52px] items-center gap-2 rounded-full border-0 bg-fg pl-4 pr-6 text-base font-semibold text-bg shadow-[inset_0_-2px_0_rgb(0_0_0/0.12)]" onClick={() => setCreating(true)}>
               <IconPlus size={18} />
-              Nuevo tablero
+              {t('home.newBoard')}
             </button>
           </div>
         </div>
@@ -229,17 +229,17 @@ export function Home({ vault, onLeaveVault }: Props) {
           >
             <button role="menuitem" className="flex items-center gap-2.5 rounded-xl border-0 bg-transparent px-3 py-2.5 text-left text-sm hover:bg-soft" onClick={() => startRename(menu.board)}>
               <IconPencil size={16} />
-              Renombrar
+              {t('common.rename')}
             </button>
             <button role="menuitem" className="flex items-center gap-2.5 rounded-xl border-0 bg-transparent px-3 py-2.5 text-left text-sm text-[#ff8a8a] hover:bg-soft" onClick={() => setTarget({ board: menu.board, panel: 'delete' })}>
               <IconTrash size={16} />
-              Eliminar
+              {t('common.delete')}
             </button>
           </motion.div>
         )}
       </AnimatePresence>
 
-      <Sheet open={target?.panel === 'rename'} onClose={() => setTarget(undefined)} title="Renombrar tablero">
+      <Sheet open={target?.panel === 'rename'} onClose={() => setTarget(undefined)} title={t('home.renameBoard')}>
         <form
           className="flex flex-col gap-3"
           onSubmit={async (e) => {
@@ -250,15 +250,15 @@ export function Home({ vault, onLeaveVault }: Props) {
             load()
           }}
         >
-          <label htmlFor="rename-board" className="sr-only">Nombre del tablero</label>
+          <label htmlFor="rename-board" className="sr-only">{t('common.boardName')}</label>
           <input id="rename-board" autoFocus onFocus={(e) => e.currentTarget.select()} className={fieldBox} value={rename} onChange={(e) => setRename(e.target.value)} enterKeyHint="done" autoComplete="off" />
-          <button className={primaryButton} disabled={!rename.trim()}>Guardar</button>
+          <button className={primaryButton} disabled={!rename.trim()}>{t('common.save')}</button>
         </form>
       </Sheet>
 
-      <Sheet open={target?.panel === 'delete'} onClose={() => setTarget(undefined)} title="¿Eliminar tablero?">
+      <Sheet open={target?.panel === 'delete'} onClose={() => setTarget(undefined)} title={t('home.deleteBoardTitle')}>
         <p className="mb-5 mt-0 text-[15px] leading-relaxed text-muted">
-          Se borrarán “{target?.board.name}” y sus {plural(target?.board.count ?? 0, 'referencia', 'referencias')}. No se puede deshacer.
+          {t('home.deleteBoardBody', { name: target?.board.name, refs: t('common.references', { count: target?.board.count ?? 0 }) })}
         </p>
         <button
           className="press h-14 w-full rounded-2xl border-0 bg-[#e5484d] text-[17px] font-semibold text-white"
@@ -269,16 +269,16 @@ export function Home({ vault, onLeaveVault }: Props) {
             load()
           }}
         >
-          Eliminar
+          {t('common.delete')}
         </button>
-        <button className="press mt-2 h-14 w-full rounded-2xl border-0 bg-soft text-[17px] font-medium" onClick={() => setTarget(undefined)}>Cancelar</button>
+        <button className="press mt-2 h-14 w-full rounded-2xl border-0 bg-soft text-[17px] font-medium" onClick={() => setTarget(undefined)}>{t('common.cancel')}</button>
       </Sheet>
 
       <Search ref={search} open={searching} boards={boards} onClose={() => setSearching(false)} />
       <Library open={library} onClose={() => setLibrary(false)} vault={vault} onLeaveVault={onLeaveVault} notify={(text) => show({ text })} />
       <Toast toast={toast} onHide={hide} />
 
-      <Sheet open={creating} onClose={() => setCreating(false)} title="Nuevo tablero">
+      <Sheet open={creating} onClose={() => setCreating(false)} title={t('home.newBoard')}>
         <form
           className="flex flex-col gap-3"
           onSubmit={async (e) => {
@@ -290,9 +290,9 @@ export function Home({ vault, onLeaveVault }: Props) {
             location.hash = board.id
           }}
         >
-          <label htmlFor="new-board" className="text-[13px] text-muted">Nombre</label>
-          <input id="new-board" className={fieldBox} value={name} onChange={(e) => setName(e.target.value)} placeholder="Moodboard sala, Branding…" enterKeyHint="done" autoComplete="off" />
-          <button className={primaryButton} disabled={!name.trim()}>Crear tablero</button>
+          <label htmlFor="new-board" className="text-[13px] text-muted">{t('common.name')}</label>
+          <input id="new-board" className={fieldBox} value={name} onChange={(e) => setName(e.target.value)} placeholder={t('home.boardPlaceholder')} enterKeyHint="done" autoComplete="off" />
+          <button className={primaryButton} disabled={!name.trim()}>{t('home.createBoard')}</button>
         </form>
       </Sheet>
     </main>

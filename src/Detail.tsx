@@ -1,11 +1,12 @@
 import { AnimatePresence, motion, type PanInfo } from 'motion/react'
+import { t } from './i18n'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { canCopy, canShare, itemTitle } from './actions'
 import { colorName, formats, hex, tones, toRgb } from './color'
 import { guessLang, langLabel } from './highlight'
 import { IconClose, IconCopy, IconDownload, IconExternal, IconFile, IconMove, IconPause, IconPencil, IconPlay, IconShare, IconTrash } from './icons'
 import { Code, ease, LinkPreviewCard } from './ItemCard'
-import { formatTime, hostname, isLight, KIND, timeAgo, waveBars } from './kinds'
+import { formatTime, hostname, isLight, kindName, timeAgo, waveBars } from './kinds'
 import { readBlob } from './db'
 import { openExternal } from './platform'
 import { extension, formatBytes, hasContent, isGif, mimeOf, pdfPages, sizeOf, usePalette, useSource } from './media'
@@ -53,16 +54,16 @@ function ImageStage({ item, src, layoutId }: { item: Item; src?: string; layoutI
     <>
       <div className="absolute inset-x-0 flex items-center justify-center" style={{ top: TOP - 12, bottom: BOTTOM - 20 }}>
         <motion.div layoutId={layoutId} transition={shared} className="relative max-h-full max-w-full overflow-hidden">
-          <img ref={img} src={src} alt={item.name ?? 'Imagen'} className="block max-h-[calc(100dvh-270px)] max-w-full object-contain" draggable={false} referrerPolicy="no-referrer" />
+          <img ref={img} src={src} alt={item.name ?? t('detail.image')} className="block max-h-[calc(100dvh-270px)] max-w-full object-contain" draggable={false} referrerPolicy="no-referrer" />
           <canvas ref={canvas} className={`absolute inset-0 size-full ${paused ? '' : 'hidden'}`} aria-hidden />
         </motion.div>
       </div>
       {gif && (
         <div className="absolute inset-x-0 flex justify-center gap-2" style={{ bottom: BOTTOM - 4 + 56 }}>
-          <span className={`${chip} font-mono tracking-[0.08em]`}>GIF · {paused ? 'PAUSADO' : 'EN BUCLE'}</span>
+          <span className={`${chip} font-mono tracking-[0.08em]`}>GIF · {paused ? t('detail.paused') : t('detail.looping')}</span>
           <button className={`${chip} press flex items-center gap-1.5`} onClick={toggle}>
             {paused ? <IconPlay size={12} /> : <IconPause size={12} />}
-            {paused ? 'Reanudar' : 'Pausar'}
+            {paused ? t('detail.resume') : t('item.pause')}
           </button>
         </div>
       )}
@@ -74,7 +75,7 @@ function VideoStage({ src, layoutId }: { src?: string; layoutId?: string }) {
   const v = useRef<HTMLVideoElement>(null)
   const [playing, setPlaying] = useState(false)
   const [muted, setMuted] = useState(false)
-  const [t, setT] = useState(0)
+  const [time, setTime] = useState(0)
   const [d, setD] = useState(0)
   const toggle = () => {
     const el = v.current
@@ -93,13 +94,13 @@ function VideoStage({ src, layoutId }: { src?: string; layoutId?: string }) {
             onClick={toggle}
             onPlay={() => setPlaying(true)}
             onPause={() => setPlaying(false)}
-            onTimeUpdate={(e) => setT(e.currentTarget.currentTime)}
+            onTimeUpdate={(e) => setTime(e.currentTarget.currentTime)}
             onLoadedMetadata={(e) => setD(e.currentTarget.duration)}
           />
           <AnimatePresence>
             {!playing && (
               <motion.button
-                aria-label="Reproducir"
+                aria-label={t('item.play')}
                 initial={{ opacity: 0, scale: 0.8 }}
                 animate={{ opacity: 1, scale: 1 }}
                 exit={{ opacity: 0, scale: 1.2 }}
@@ -114,24 +115,24 @@ function VideoStage({ src, layoutId }: { src?: string; layoutId?: string }) {
         </motion.div>
       </div>
       <div className="glass absolute inset-x-3.5 flex items-center gap-3 rounded-full px-4 py-2.5" style={{ bottom: BOTTOM - 20 + 56 }} onPointerDown={(e) => e.stopPropagation()}>
-        <button aria-label={playing ? 'Pausar' : 'Reproducir'} className="grid border-0 bg-transparent p-0" onClick={toggle}>
+        <button aria-label={playing ? t('item.pause') : t('item.play')} className="grid border-0 bg-transparent p-0" onClick={toggle}>
           {playing ? <IconPause size={16} /> : <IconPlay size={16} />}
         </button>
-        <span className="font-mono text-xs tabular-nums">{formatTime(t) || '0:00'}</span>
+        <span className="font-mono text-xs tabular-nums">{formatTime(time) || '0:00'}</span>
         <input
           type="range"
-          aria-label="Posición"
+          aria-label={t('detail.position')}
           min={0}
           max={d || 1}
           step={0.05}
-          value={t}
+          value={time}
           onChange={(e) => {
             if (v.current) v.current.currentTime = Number(e.target.value)
           }}
           className="h-1 min-w-0 flex-1 accent-[#f4f2f7]"
         />
         <span className="font-mono text-xs tabular-nums text-white/70">{formatTime(d)}</span>
-        <button aria-label={muted ? 'Activar sonido' : 'Silenciar'} className="grid border-0 bg-transparent p-0 text-white/80" onClick={() => setMuted(!muted)}>
+        <button aria-label={muted ? t('detail.unmute') : t('detail.mute')} className="grid border-0 bg-transparent p-0 text-white/80" onClick={() => setMuted(!muted)}>
           <Muted off={muted} />
         </button>
       </div>
@@ -142,18 +143,18 @@ function VideoStage({ src, layoutId }: { src?: string; layoutId?: string }) {
 function AudioStage({ item, src, layoutId }: { item: Item; src?: string; layoutId?: string }) {
   const a = useRef<HTMLAudioElement>(null)
   const [playing, setPlaying] = useState(false)
-  const [t, setT] = useState(0)
+  const [time, setTime] = useState(0)
   const [d, setD] = useState(0)
   const bars = waveBars(item.id, 32)
-  const progress = d ? t / d : 0
+  const progress = d ? time / d : 0
   return (
     <motion.div layoutId={layoutId} transition={shared} className="absolute inset-x-6 flex flex-col items-center justify-center" style={{ top: TOP, bottom: BOTTOM }}>
       <div className="text-center">
-        <div className="text-2xl font-semibold tracking-[-0.02em]">{item.name ?? 'Sonido'}</div>
-        <div className="mt-1 text-sm text-white/70">Sonido{d ? ` · ${formatTime(d)}` : ''}</div>
+        <div className="text-2xl font-semibold tracking-[-0.02em]">{item.name ?? t('item.sound')}</div>
+        <div className="mt-1 text-sm text-white/70">{t('item.sound')}{d ? ` · ${formatTime(d)}` : ''}</div>
       </div>
       <button
-        aria-label="Buscar en el sonido"
+        aria-label={t('detail.seek')}
         className="mt-10 flex h-24 w-full items-center justify-between border-0 bg-transparent p-0"
         onPointerDown={(e) => e.stopPropagation()}
         onClick={(e) => {
@@ -166,11 +167,11 @@ function AudioStage({ item, src, layoutId }: { item: Item; src?: string; layoutI
         ))}
       </button>
       <div className="mt-3 flex w-full justify-between font-mono text-xs tabular-nums">
-        <span>{formatTime(t) || '0:00'}</span>
+        <span>{formatTime(time) || '0:00'}</span>
         <span className="text-white/60">{formatTime(d)}</span>
       </div>
       <button
-        aria-label={playing ? 'Pausar' : 'Reproducir'}
+        aria-label={playing ? t('item.pause') : t('item.play')}
         className="press mt-8 grid size-[88px] place-items-center rounded-full border-0 bg-accent p-0 text-on-accent shadow-[0_16px_40px_color-mix(in_srgb,var(--accent)_35%,transparent)]"
         onClick={() => {
           const el = a.current
@@ -185,8 +186,8 @@ function AudioStage({ item, src, layoutId }: { item: Item; src?: string; layoutI
         preload="metadata"
         onPlay={() => setPlaying(true)}
         onPause={() => setPlaying(false)}
-        onEnded={() => setT(0)}
-        onTimeUpdate={(e) => setT(e.currentTarget.currentTime)}
+        onEnded={() => setTime(0)}
+        onTimeUpdate={(e) => setTime(e.currentTarget.currentTime)}
         onLoadedMetadata={(e) => setD(e.currentTarget.duration)}
       />
     </motion.div>
@@ -211,19 +212,19 @@ function ColorStage({ item, layoutId, onCopyText, onSaveColor }: { item: Item; l
             </button>
           ))}
         </div>
-        <div className="mt-7 flex h-12 w-full max-w-sm overflow-hidden rounded-2xl shadow-[0_0_0_1px_rgb(0_0_0/0.08)]" role="group" aria-label="Tonos">
-          {tones(rgb).map((t, i) => (
+        <div className="mt-7 flex h-12 w-full max-w-sm overflow-hidden rounded-2xl shadow-[0_0_0_1px_rgb(0_0_0/0.08)]" role="group" aria-label={t('detail.tones')}>
+          {tones(rgb).map((tone, i) => (
             <button
               key={i}
-              aria-label={i === 2 ? `${t}, este color` : `Guardar el tono ${t}`}
+              aria-label={i === 2 ? t('detail.thisColor', { color: tone }) : t('detail.saveTone', { color: tone })}
               className="h-full border-0 p-0"
-              style={{ flex: i === 2 ? 1.3 : 1, background: t, boxShadow: i === 2 ? 'inset 0 0 0 2px rgb(0 0 0 / 0.3)' : undefined }}
+              style={{ flex: i === 2 ? 1.3 : 1, background: tone, boxShadow: i === 2 ? 'inset 0 0 0 2px rgb(0 0 0 / 0.3)' : undefined }}
               onPointerDown={(e) => e.stopPropagation()}
-              onClick={() => i !== 2 && onSaveColor(t)}
+              onClick={() => i !== 2 && onSaveColor(tone)}
             />
           ))}
         </div>
-        <div className={`mt-2.5 text-xs ${sub}`}>Toca un tono para guardarlo</div>
+        <div className={`mt-2.5 text-xs ${sub}`}>{t('detail.tapTone')}</div>
       </div>
     </motion.div>
   )
@@ -239,7 +240,7 @@ function CodeStage({ item, layoutId, scrollRef }: { item: Item; layoutId?: strin
         <motion.div layoutId={layoutId} transition={shared} className="overflow-hidden rounded-[26px] bg-[#121117] shadow-[0_30px_60px_rgb(0_0_0/0.45),0_0_0_1px_rgb(255_255_255/0.08)]">
           <div className="flex items-center gap-2 border-b border-white/[0.06] px-4 py-3.5 font-mono text-[11px] tracking-[0.1em] text-white/60">
             {langLabel(guessLang(item.text ?? '')).toUpperCase()}
-            <span className="ml-auto tracking-normal">{lines === 1 ? '1 línea' : `${lines} líneas`}</span>
+            <span className="ml-auto tracking-normal">{t('detail.lines', { count: lines })}</span>
           </div>
           <div className="overflow-x-auto px-4 pb-5 pt-4" style={{ fontSize: size }} onPointerDown={(e) => !wrap && e.stopPropagation()}>
             <Code code={item.text} scroll={!wrap} className="select-text font-mono leading-[1.75] text-white/85" />
@@ -247,10 +248,10 @@ function CodeStage({ item, layoutId, scrollRef }: { item: Item; layoutId?: strin
         </motion.div>
       </div>
       <div className="absolute inset-x-0 flex justify-center gap-2" style={{ bottom: BOTTOM - 4 + 56 }}>
-        <button aria-pressed={wrap} className={`${chip} press ${wrap ? '!bg-white/20' : ''}`} onClick={() => setWrap(!wrap)}>Ajustar líneas</button>
+        <button aria-pressed={wrap} className={`${chip} press ${wrap ? '!bg-white/20' : ''}`} onClick={() => setWrap(!wrap)}>{t('detail.wrap')}</button>
         <span className={`${chip} flex items-center gap-1 !py-1`}>
-          <button aria-label="Letra más chica" className="press border-0 bg-transparent px-2 py-1 text-sm" onClick={() => setSize((s) => Math.max(10, s - 1))}>A−</button>
-          <button aria-label="Letra más grande" className="press border-0 bg-transparent px-2 py-1 text-sm" onClick={() => setSize((s) => Math.min(20, s + 1))}>A+</button>
+          <button aria-label={t('detail.smaller')} className="press border-0 bg-transparent px-2 py-1 text-sm" onClick={() => setSize((s) => Math.max(10, s - 1))}>A−</button>
+          <button aria-label={t('detail.bigger')} className="press border-0 bg-transparent px-2 py-1 text-sm" onClick={() => setSize((s) => Math.min(20, s + 1))}>A+</button>
         </span>
       </div>
     </>
@@ -262,7 +263,7 @@ function TextStage({ item, layoutId, scrollRef }: { item: Item; layoutId?: strin
   return (
     <div ref={scrollRef} className="absolute inset-x-0 overflow-y-auto overscroll-contain px-7" style={{ top: TOP + 16, bottom: BOTTOM }}>
       <motion.div layoutId={layoutId} transition={shared} className="mx-auto max-w-2xl">
-        <div className="font-mono text-[11px] tracking-[0.14em] text-white/55">NOTA</div>
+        <div className="font-mono text-[11px] tracking-[0.14em] text-white/55">{t('item.note').toUpperCase()}</div>
         <p className={`m-0 mt-4 select-text whitespace-pre-wrap break-words font-medium tracking-[-0.025em] ${big ? 'text-[30px] leading-[1.22]' : 'text-[21px] leading-[1.45]'}`}>{text}</p>
       </motion.div>
     </div>
@@ -288,9 +289,9 @@ function FileStage({ item, layoutId }: { item: Item; layoutId?: string }) {
         <IconFile size={44} />
         {ext && <span className="absolute bottom-4 rounded-full bg-accent/15 px-2.5 py-1 font-mono text-[11px] tracking-[0.1em] text-accent">{ext}</span>}
       </motion.div>
-      <div className="mt-6 max-w-full truncate text-xl font-semibold">{item.name ?? 'Archivo'}</div>
+      <div className="mt-6 max-w-full truncate text-xl font-semibold">{item.name ?? kindName('file')}</div>
       <div className="mt-1 text-sm text-white/70">
-        {[formatBytes(sizeOf(item)), pages && (pages === 1 ? '1 página' : `${pages} páginas`)].filter(Boolean).join(' · ')}
+        {[formatBytes(sizeOf(item)), pages && t('detail.pages', { count: pages })].filter(Boolean).join(' · ')}
       </div>
     </div>
   )
@@ -435,14 +436,14 @@ export function Detail(props: Props) {
   // Resumen de la pastilla de info.
   const words = item.text?.trim().split(/\s+/).length ?? 0
   const pill: string =
-    item.kind === 'image' ? `${item.name ?? KIND.image.one} · ${timeAgo(item.createdAt)}`
-    : item.kind === 'video' ? [item.name ?? KIND.video.one, formatBytes(sizeOf(item))].filter(Boolean).join(' · ')
+    item.kind === 'image' ? `${item.name ?? kindName('image')} · ${timeAgo(item.createdAt)}`
+    : item.kind === 'video' ? [item.name ?? kindName('video'), formatBytes(sizeOf(item))].filter(Boolean).join(' · ')
     : item.kind === 'audio' ? [formatBytes(sizeOf(item)), timeAgo(item.createdAt)].filter(Boolean).join(' · ')
-    : item.kind === 'text' ? `${words === 1 ? '1 palabra' : `${words} palabras`} · ${timeAgo(item.createdAt)}`
+    : item.kind === 'text' ? `${t('detail.words', { count: words })} · ${timeAgo(item.createdAt)}`
     : item.kind === 'code' ? `${langLabel(guessLang(item.text ?? ''))} · ${timeAgo(item.createdAt)}`
-    : `${KIND[item.kind].one} · ${timeAgo(item.createdAt)}`
+    : `${kindName(item.kind)} · ${timeAgo(item.createdAt)}`
   const details = [
-    KIND[item.kind].one,
+    kindName(item.kind),
     ext,
     dims,
     formatBytes(sizeOf(item)),
@@ -452,7 +453,7 @@ export function Detail(props: Props) {
   // Isla: acción principal del tipo + círculos.
   const orb = 'press glass grid size-14 flex-none place-items-center rounded-full p-0 text-white'
   const download = hasContent(item) ? (
-    <a key="dl" className={orb} aria-label="Descargar" href={src} download={item.name ?? `dreambook-${item.kind}`}>
+    <a key="dl" className={orb} aria-label={t('common.download')} href={src} download={item.name ?? `dreambook-${item.kind}`}>
       <IconDownload />
     </a>
   ) : null
@@ -473,36 +474,36 @@ export function Detail(props: Props) {
       {icon}
     </button>
   )
-  const move = circle('move', 'Mover a otro tablero', <IconMove />, () => onMove(item))
-  const del = circle('delete', 'Borrar', <IconTrash />, () => onDelete(item), true)
-  const edit = circle('edit', 'Editar', <IconPencil />, () => onEdit(item))
+  const move = circle('move', t('common.moveToBoard'), <IconMove />, () => onMove(item))
+  const del = circle('delete', t('common.remove'), <IconTrash />, () => onDelete(item), true)
+  const edit = circle('edit', t('common.edit'), <IconPencil />, () => onEdit(item))
   let actions: ReactNode[]
   switch (item.kind) {
     case 'color':
-      actions = [primaryButton('Copiar HEX', <IconCopy size={19} />, () => onCopyText(hex(toRgb(item.text ?? '') ?? [0, 0, 0])), isLight(item.text)), edit, move, del]
+      actions = [primaryButton(t('detail.copyHex'), <IconCopy size={19} />, () => onCopyText(hex(toRgb(item.text ?? '') ?? [0, 0, 0])), isLight(item.text)), edit, move, del]
       break
     case 'code':
-      actions = [primaryButton('Copiar código', <IconCopy size={19} />, () => onCopy(item)), edit, del]
+      actions = [primaryButton(t('detail.copyCode'), <IconCopy size={19} />, () => onCopy(item)), edit, del]
       break
     case 'text':
-      actions = [primaryButton('Copiar', <IconCopy size={19} />, () => onCopy(item)), edit, move, del]
+      actions = [primaryButton(t('common.copy'), <IconCopy size={19} />, () => onCopy(item)), edit, move, del]
       break
     case 'link':
-      actions = [openLink('Abrir', item.text), circle('copy', 'Copiar enlace', <IconCopy />, () => onCopy(item)), move, del]
+      actions = [openLink(t('common.open'), item.text), circle('copy', t('detail.copyLink'), <IconCopy />, () => onCopy(item)), move, del]
       break
     case 'video':
     case 'audio':
       actions = hasContent(item)
-        ? [<a key="dl" className="press flex h-14 items-center gap-2 rounded-full bg-[#f4f2f7] px-[22px] text-base font-semibold text-[#09090c] no-underline" href={src} download={item.name ?? `dreambook-${item.kind}`}><IconDownload size={19} />Descargar</a>, move, del]
-        : [openLink('Abrir', item.text), move, del]
+        ? [<a key="dl" className="press flex h-14 items-center gap-2 rounded-full bg-[#f4f2f7] px-[22px] text-base font-semibold text-[#09090c] no-underline" href={src} download={item.name ?? `dreambook-${item.kind}`}><IconDownload size={19} />{t('common.download')}</a>, move, del]
+        : [openLink(t('common.open'), item.text), move, del]
       break
     case 'file':
-      actions = [openLink('Abrir', src), download, move, del]
+      actions = [openLink(t('common.open'), src), download, move, del]
       break
     default:
       actions = [
-        canCopy(item) ? primaryButton('Copiar', <IconCopy size={19} />, () => onCopy(item)) : null,
-        hasContent(item) ? download : isUrl ? circle('open', 'Abrir original', <IconExternal />, () => void openExternal(item.text!)) : null,
+        canCopy(item) ? primaryButton(t('common.copy'), <IconCopy size={19} />, () => onCopy(item)) : null,
+        hasContent(item) ? download : isUrl ? circle('open', t('detail.openOriginal'), <IconExternal />, () => void openExternal(item.text!)) : null,
         move,
         del,
       ]
@@ -552,14 +553,14 @@ export function Detail(props: Props) {
         exit={{ opacity: 0, y: -12, transition: { duration: 0.16 } }}
         transition={{ duration: 0.25, ease, delay: 0.06 }}
       >
-        <button ref={closeButton} className={iconButton} aria-label="Cerrar" onClick={onClose}>
+        <button ref={closeButton} className={iconButton} aria-label={t('common.close')} onClick={onClose}>
           <IconClose size={18} />
         </button>
         <span className="glass mx-auto rounded-full px-3.5 py-2 font-mono text-xs tabular-nums">
           {index + 1} / {items.length}
         </span>
         {canShare ? (
-          <button className={iconButton} aria-label="Compartir" onClick={() => onShare(item)}>
+          <button className={iconButton} aria-label={t('common.share')} onClick={() => onShare(item)}>
             <IconShare size={18} />
           </button>
         ) : (
@@ -587,22 +588,22 @@ export function Detail(props: Props) {
                   <div className="truncate text-xl font-semibold tracking-[-0.02em]">{title}</div>
                   <div className="mt-1 text-[13px] text-white/70">{details}</div>
                 </div>
-                <button aria-label="Cerrar info" className="press grid size-[34px] flex-none place-items-center rounded-full border-0 bg-white/12 p-0" onClick={() => setInfo(false)}>
+                <button aria-label={t('detail.closeInfo')} className="press grid size-[34px] flex-none place-items-center rounded-full border-0 bg-white/12 p-0" onClick={() => setInfo(false)}>
                   <Chevron up={false} />
                 </button>
               </div>
               {palette.length > 0 && (
                 <>
-                  <div className="mt-4 text-xs text-white/60">Paleta · toca para guardar</div>
+                  <div className="mt-4 text-xs text-white/60">{t('detail.palette')}</div>
                   <div className="mt-2 flex gap-1.5">
                     {palette.map((c) => (
-                      <button key={c} aria-label={`Guardar el color ${c}`} className="press h-10 flex-1 rounded-xl border-0 p-0" style={{ background: c }} onClick={() => onSaveColor(c)} />
+                      <button key={c} aria-label={t('detail.saveColor', { color: c })} className="press h-10 flex-1 rounded-xl border-0 p-0" style={{ background: c }} onClick={() => onSaveColor(c)} />
                     ))}
                   </div>
                 </>
               )}
               <div className="mt-4 flex justify-between gap-3 text-[13px] text-white/75">
-                <span>Guardado {timeAgo(item.createdAt)}</span>
+                <span>{t('detail.savedAgo', { time: timeAgo(item.createdAt) })}</span>
                 <span className="truncate">{boardName}</span>
               </div>
             </motion.div>
@@ -614,7 +615,7 @@ export function Detail(props: Props) {
               initial={{ opacity: 0, y: 12 }}
               animate={{ opacity: 1, y: 0 }}
               className={`glass flex max-w-full items-center gap-2.5 rounded-full py-[7px] pr-3.5 text-[13px] font-medium ${palette.length ? 'pl-2' : 'pl-3.5'}`}
-              aria-label="Ver información"
+              aria-label={t('detail.showInfo')}
               onClick={() => setInfo(true)}
             >
               {palette.length > 0 && (

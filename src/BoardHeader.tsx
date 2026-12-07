@@ -2,7 +2,8 @@ import { AnimatePresence, motion, useMotionValueEvent, useScroll } from 'motion/
 import { useLayoutEffect, useRef, useState } from 'react'
 import { IconBack, IconMore } from './icons'
 import { ease } from './ItemCard'
-import { KIND, KIND_ORDER } from './kinds'
+import { t } from './i18n'
+import { kindCount, kindName, KIND_ORDER } from './kinds'
 import { useSource } from './media'
 import type { Item, ItemKind } from './types'
 
@@ -43,7 +44,7 @@ function Backdrop({ items }: { items: Item[] }) {
 
 function Chips({ kinds, filter, onFilter, id, floating = false }: { kinds: ItemKind[]; filter: Filter; onFilter: (f: Filter) => void; id: string; floating?: boolean }) {
   return (
-    <nav aria-label="Filtrar por tipo" className={`no-scrollbar flex gap-1 overflow-x-auto ${floating ? '' : '-mx-5 px-5'}`}>
+    <nav aria-label={t('board.filter')} className={`no-scrollbar flex gap-1 overflow-x-auto ${floating ? '' : '-mx-5 px-5'}`}>
       {(['all', ...kinds] as const).map((k) => (
         <button
           key={k}
@@ -52,14 +53,14 @@ function Chips({ kinds, filter, onFilter, id, floating = false }: { kinds: ItemK
           className={`press relative flex-none rounded-full border-0 px-3.5 py-2 text-[13px] ${floating ? '' : 'backdrop-blur-md'} ${filter === k ? 'font-semibold text-bg' : floating ? 'bg-transparent text-fg' : 'bg-fg/10 text-fg'}`}
         >
           {filter === k && <motion.span layoutId={`chip-${id}`} className="absolute inset-0 rounded-full bg-fg" transition={{ type: 'spring', duration: 0.3, bounce: 0.15 }} />}
-          <span className="relative">{k === 'all' ? 'Todo' : KIND[k].many}</span>
+          <span className="relative">{k === 'all' ? t('board.all') : kindName(k, 'many')}</span>
         </button>
       ))}
     </nav>
   )
 }
 
-const lower = (n: number, k: ItemKind) => `${n} ${(n === 1 ? KIND[k].one : KIND[k].many).toLowerCase()}`
+const lower = (n: number, k: ItemKind) => kindCount(k, n)
 
 interface Props {
   name: string
@@ -90,7 +91,7 @@ export function BoardHeader({ name, items, filter, onFilter, onOptions }: Props)
         <Backdrop items={items} />
         <div className="relative mx-auto max-w-6xl px-5 pb-2 pt-[calc(max(14px,var(--safe-top))+72px)]">
           <h1 className="m-0 break-words text-[40px] font-semibold leading-none tracking-[-0.04em]">{name}</h1>
-          <p className="mb-0 mt-2 text-sm text-fg/75">{summary || 'Todavía vacío'}</p>
+          <p className="mb-0 mt-2 text-sm text-fg/75">{summary || t('board.empty')}</p>
           {kinds.length > 1 && (
             <div className="mt-4">
               <Chips kinds={kinds} filter={filter} onFilter={onFilter} id="hero" />
@@ -110,7 +111,7 @@ export function BoardHeader({ name, items, filter, onFilter, onOptions }: Props)
         />
         <div className="relative mx-auto max-w-6xl px-3 pt-[max(12px,var(--safe-top))]">
           <div className="flex items-center gap-2">
-            <a href="#" aria-label="Volver a los tableros" className={`${iconButton} pointer-events-auto`}>
+            <a href="#" aria-label={t('board.back')} className={`${iconButton} pointer-events-auto`}>
               <IconBack size={18} />
             </a>
             <div className="flex min-w-0 flex-1 justify-center">
@@ -124,7 +125,7 @@ export function BoardHeader({ name, items, filter, onFilter, onOptions }: Props)
                 <div className="truncate text-[15px] font-semibold leading-tight tracking-[-0.01em]">{name}</div>
               </motion.div>
             </div>
-            <button aria-label="Opciones del tablero" className={`${iconButton} pointer-events-auto`} onClick={onOptions}>
+            <button aria-label={t('board.options')} className={`${iconButton} pointer-events-auto`} onClick={onOptions}>
               <IconMore size={18} />
             </button>
           </div>

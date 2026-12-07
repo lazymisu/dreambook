@@ -1,4 +1,5 @@
 import { animate, AnimatePresence, motion, useMotionValue } from 'motion/react'
+import { t } from './i18n'
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react'
 import { canCopy, canShare, copyItem, shareItem } from './actions'
 import { draftsFromClipboard, draftsFromTransfer } from './capture'
@@ -12,7 +13,7 @@ import { Halo, haloLayout, type HaloAction, type HaloState } from './Halo'
 import { ItemCard } from './ItemCard'
 import { hasContent } from './media'
 import { fetchPreview } from './linkPreview'
-import { KIND, KIND_ORDER, plural } from './kinds'
+import { kindName, KIND_ORDER } from './kinds'
 import { fieldBox, primaryButton, Sheet, sheetRow } from './Sheet'
 import { Spotlight, type SpotlightHandle } from './Spotlight'
 import { isMac } from './platform'
@@ -170,7 +171,7 @@ export function BoardView({ boardId, itemId }: { boardId: string; itemId?: strin
   const save = useCallback(
     async (drafts: Draft[]) => {
       setPanel(undefined)
-      if (!drafts.length) return show({ text: 'No encontré nada que guardar' })
+      if (!drafts.length) return show({ text: t('board.nothingToSave') })
       try {
         const added = await addItems(boardId, drafts)
         await refresh()
@@ -179,15 +180,15 @@ export function BoardView({ boardId, itemId }: { boardId: string; itemId?: strin
         window.setTimeout(() => setFresh(new Set()), 2200)
         const first = added[0]
         show({
-          text: added.length === 1 ? KIND[first.kind].saved : `${added.length} elementos guardados`,
+          text: added.length === 1 ? kindName(first.kind, 'saved') : t('board.savedMany', { count: added.length }),
           swatch: first.kind === 'color' ? first.text : undefined,
           action: {
-            label: 'Deshacer',
+            label: t('common.undo'),
             run: () => void deleteItems(added.map((i) => i.id)).then(refresh),
           },
         })
       } catch {
-        show({ text: 'No se pudo guardar. ¿Queda espacio en el dispositivo?' })
+        show({ text: t('board.saveFailed') })
       }
     },
     [boardId, refresh, show],
@@ -222,7 +223,7 @@ export function BoardView({ boardId, itemId }: { boardId: string; itemId?: strin
     try {
       await save(await draftsFromClipboard())
     } catch {
-      show({ text: 'El navegador no permitió leer el portapapeles' })
+      show({ text: t('board.clipboardDenied') })
     }
   }
 
@@ -246,9 +247,9 @@ export function BoardView({ boardId, itemId }: { boardId: string; itemId?: strin
     if (item.id === itemId) close()
     await refresh()
     show({
-      text: 'Elemento borrado',
+      text: t('board.deleted'),
       swatch: item.kind === 'color' ? item.text : undefined,
-      action: { label: 'Deshacer', run: () => void restoreItems([item]).then(refresh) },
+      action: { label: t('common.undo'), run: () => void restoreItems([item]).then(refresh) },
     })
   }
 
@@ -263,7 +264,7 @@ export function BoardView({ boardId, itemId }: { boardId: string; itemId?: strin
     await moveItem(item, target.id)
     if (item.id === itemId) close()
     await refresh()
-    show({ text: `Movido a ${target.name}`, action: { label: 'Deshacer', run: () => void moveItem(item, boardId).then(refresh) } })
+    show({ text: t('board.movedTo', { name: target.name }), action: { label: t('common.undo'), run: () => void moveItem(item, boardId).then(refresh) } })
   }
 
   // Mantener presionado: menú flotante. Mantener y arrastrar: reordenar intercambiando lugares.
@@ -382,12 +383,12 @@ export function BoardView({ boardId, itemId }: { boardId: string; itemId?: strin
   }, [filtered, followPointer, endPress])
 
   const actionsFor = (item: Item): HaloAction[] => [
-    { key: 'open', label: 'Abrir', icon: <IconExpand />, run: () => open(item) },
-    ...(canCopy(item) ? [{ key: 'copy', label: 'Copiar', icon: <IconCopy />, run: () => void copyItem(item).then(() => show({ text: 'Copiado' }), () => show({ text: 'No se pudo copiar' })) }] : []),
-    ...(canShare ? [{ key: 'share', label: 'Compartir', icon: <IconShare />, run: () => void shareItem(item).catch(() => {}) }] : []),
-    ...(!hasContent(item) ? [{ key: 'edit', label: 'Editar', icon: <IconPencil />, run: () => startEdit(item) }] : []),
-    { key: 'move', label: 'Mover a otro tablero', icon: <IconMove />, run: () => void startMove(item) },
-    { key: 'delete', label: 'Borrar', icon: <IconTrash />, run: () => void remove(item), danger: true },
+    { key: 'open', label: t('common.open'), icon: <IconExpand />, run: () => open(item) },
+    ...(canCopy(item) ? [{ key: 'copy', label: t('common.copy'), icon: <IconCopy />, run: () => void copyItem(item).then(() => show({ text: t('common.copied') }), () => show({ text: t('common.copyFailed') })) }] : []),
+    ...(canShare ? [{ key: 'share', label: t('common.share'), icon: <IconShare />, run: () => void shareItem(item).catch(() => {}) }] : []),
+    ...(!hasContent(item) ? [{ key: 'edit', label: t('common.edit'), icon: <IconPencil />, run: () => startEdit(item) }] : []),
+    { key: 'move', label: t('common.moveToBoard'), icon: <IconMove />, run: () => void startMove(item) },
+    { key: 'delete', label: t('common.remove'), icon: <IconTrash />, run: () => void remove(item), danger: true },
   ]
   const showMenu = (item: Item, el: HTMLElement) => {
     suppressClick.current = true
@@ -440,7 +441,7 @@ export function BoardView({ boardId, itemId }: { boardId: string; itemId?: strin
     setPanel(undefined)
     await updateItem({ ...item, kind: draft.kind, text: draft.text, preview: draft.text === item.text ? item.preview : undefined })
     await refresh()
-    show({ text: 'Cambios guardados' })
+    show({ text: t('board.changesSaved') })
   }
 
   const pickFiles = (input: HTMLInputElement | null) => {
@@ -492,10 +493,10 @@ export function BoardView({ boardId, itemId }: { boardId: string; itemId?: strin
             <div className="grid size-16 place-items-center rounded-3xl bg-accent/15 text-accent">
               <IconClipboard size={26} />
             </div>
-            <h2 className="mb-0 mt-6 text-[26px] font-semibold leading-tight tracking-[-0.03em]">Pega algo</h2>
+            <h2 className="mb-0 mt-6 text-[26px] font-semibold leading-tight tracking-[-0.03em]">{t('board.emptyTitle')}</h2>
             <p className="mt-2 text-[15px] leading-relaxed text-muted">
-              <span className="touch-only">Copia algo y toca Pegar.</span>
-              <span className="mouse-only">{isMac() ? '⌘V' : 'Ctrl+V'}, arrastra o clic derecho.</span>
+              <span className="touch-only">{t('board.emptyTouch')}</span>
+              <span className="mouse-only">{t('board.emptyMouse', { paste: isMac() ? '⌘V' : 'Ctrl+V' })}</span>
             </p>
           </motion.div>
         )}
@@ -540,13 +541,13 @@ export function BoardView({ boardId, itemId }: { boardId: string; itemId?: strin
                     onClick={pasteFromClipboard}
                   >
                     <IconClipboard size={18} />
-                    Pegar
+                    {t('common.paste')}
                   </motion.button>
                 )}
               </AnimatePresence>
               <motion.button
                 layout="position"
-                aria-label="Añadir"
+                aria-label={t('common.add')}
                 aria-expanded={fan}
                 className="press grid size-[52px] flex-none place-items-center rounded-full border-0 bg-fg/10 p-0 text-fg"
                 onClick={openSpotlight}
@@ -582,7 +583,7 @@ export function BoardView({ boardId, itemId }: { boardId: string; itemId?: strin
           onCapture={(photo) => {
             setCamera(false)
             const stamp = new Date().toISOString().slice(0, 16).replace('T', ' ').replace(':', '.')
-            void save([draftFromBlob(photo, `Foto ${stamp}.jpg`)])
+            void save([draftFromBlob(photo, `${t('item.photo', { date: stamp })}.jpg`)])
           }}
         />
 
@@ -596,9 +597,9 @@ export function BoardView({ boardId, itemId }: { boardId: string; itemId?: strin
               style={{ left: menu.x, top: menu.y, transformOrigin: 'top left' }}
               className="glass fixed z-40 flex w-52 flex-col rounded-2xl p-1.5"
             >
-              <button className="rounded-xl border-0 bg-transparent px-3 py-2.5 text-left text-sm hover:bg-soft" onClick={pasteFromClipboard}>Pegar</button>
-              <button className="rounded-xl border-0 bg-transparent px-3 py-2.5 text-left text-sm hover:bg-soft" onClick={openSpotlight}>Escribir…</button>
-              <button className="rounded-xl border-0 bg-transparent px-3 py-2.5 text-left text-sm hover:bg-soft" onClick={() => pickFiles(fileInput.current)}>Subir archivo</button>
+              <button className="rounded-xl border-0 bg-transparent px-3 py-2.5 text-left text-sm hover:bg-soft" onClick={pasteFromClipboard}>{t('common.paste')}</button>
+              <button className="rounded-xl border-0 bg-transparent px-3 py-2.5 text-left text-sm hover:bg-soft" onClick={openSpotlight}>{t('board.write')}</button>
+              <button className="rounded-xl border-0 bg-transparent px-3 py-2.5 text-left text-sm hover:bg-soft" onClick={() => pickFiles(fileInput.current)}>{t('board.uploadFile')}</button>
             </motion.div>
           )}
         </AnimatePresence>
@@ -611,7 +612,7 @@ export function BoardView({ boardId, itemId }: { boardId: string; itemId?: strin
               exit={{ opacity: 0 }}
               className="pointer-events-none fixed inset-3 z-40 grid place-items-center rounded-[28px] border-2 border-dashed border-accent bg-bg/70 text-xl font-semibold backdrop-blur-md"
             >
-              Suelta para guardar
+              {t('board.dropToSave')}
             </motion.div>
           )}
         </AnimatePresence>
@@ -627,15 +628,15 @@ export function BoardView({ boardId, itemId }: { boardId: string; itemId?: strin
               setPanel('rename')
             }}
           >
-            <IconPencil /> Renombrar
+            <IconPencil /> {t('common.rename')}
           </button>
           <button className={`${sheetRow} text-[#ff6b6b]`} onClick={() => setPanel('delete')}>
-            <IconTrash /> Eliminar tablero
+            <IconTrash /> {t('board.deleteBoard')}
           </button>
         </div>
       </Sheet>
 
-      <Sheet open={panel === 'rename'} onClose={() => setPanel(undefined)} title="Renombrar">
+      <Sheet open={panel === 'rename'} onClose={() => setPanel(undefined)} title={t('common.rename')}>
         <form
           className="flex flex-col gap-3"
           onSubmit={async (e) => {
@@ -646,15 +647,15 @@ export function BoardView({ boardId, itemId }: { boardId: string; itemId?: strin
             setPanel(undefined)
           }}
         >
-          <label htmlFor="board-name" className="sr-only">Nombre del tablero</label>
+          <label htmlFor="board-name" className="sr-only">{t('common.boardName')}</label>
           <input id="board-name" className={fieldBox} value={name} onChange={(e) => setName(e.target.value)} enterKeyHint="done" autoComplete="off" />
-          <button className={primaryButton} disabled={!name.trim()}>Guardar</button>
+          <button className={primaryButton} disabled={!name.trim()}>{t('common.save')}</button>
         </form>
       </Sheet>
 
-      <Sheet open={panel === 'delete'} onClose={() => setPanel(undefined)} title="¿Eliminar tablero?">
+      <Sheet open={panel === 'delete'} onClose={() => setPanel(undefined)} title={t('home.deleteBoardTitle')}>
         <p className="mb-5 mt-0 text-[15px] leading-relaxed text-muted">
-          Se borrarán “{board?.name}” y sus {plural(count, 'referencia', 'referencias')}. No se puede deshacer.
+          {t('home.deleteBoardBody', { name: board?.name, refs: t('common.references', { count }) })}
         </p>
         <button
           className="press h-14 w-full rounded-2xl border-0 bg-[#e5484d] text-[17px] font-semibold text-white"
@@ -664,12 +665,12 @@ export function BoardView({ boardId, itemId }: { boardId: string; itemId?: strin
             location.hash = ''
           }}
         >
-          Eliminar
+          {t('common.delete')}
         </button>
-        <button className="press mt-2 h-14 w-full rounded-2xl border-0 bg-soft text-[17px] font-medium" onClick={() => setPanel(undefined)}>Cancelar</button>
+        <button className="press mt-2 h-14 w-full rounded-2xl border-0 bg-soft text-[17px] font-medium" onClick={() => setPanel(undefined)}>{t('common.cancel')}</button>
       </Sheet>
 
-      <Sheet open={panel === 'move'} onClose={() => setPanel(undefined)} title="Mover a…">
+      <Sheet open={panel === 'move'} onClose={() => setPanel(undefined)} title={t('board.moveTo')}>
         {others.length ? (
           <div className="flex flex-col gap-2">
             {others.map((b) => (
@@ -679,7 +680,7 @@ export function BoardView({ boardId, itemId }: { boardId: string; itemId?: strin
             ))}
           </div>
         ) : (
-          <p className="mt-0 text-[15px] text-muted">No tienes otros tableros todavía.</p>
+          <p className="mt-0 text-[15px] text-muted">{t('board.noOtherBoards')}</p>
         )}
       </Sheet>
 
@@ -693,7 +694,7 @@ export function BoardView({ boardId, itemId }: { boardId: string; itemId?: strin
         }}
       />
 
-      <Sheet open={panel === 'edit'} onClose={() => setPanel(undefined)} title="Editar">
+      <Sheet open={panel === 'edit'} onClose={() => setPanel(undefined)} title={t('common.edit')}>
         <form
           className="flex flex-col gap-3"
           onSubmit={(e) => {
@@ -701,7 +702,7 @@ export function BoardView({ boardId, itemId }: { boardId: string; itemId?: strin
             void saveEdit()
           }}
         >
-          <label htmlFor="edit-text" className="sr-only">Contenido</label>
+          <label htmlFor="edit-text" className="sr-only">{t('board.content')}</label>
           <textarea
             id="edit-text"
             rows={editing?.kind === 'code' ? 8 : 4}
@@ -709,7 +710,7 @@ export function BoardView({ boardId, itemId }: { boardId: string; itemId?: strin
             value={editText}
             onChange={(e) => setEditText(e.target.value)}
           />
-          <button className={primaryButton} disabled={!editText.trim()}>Guardar cambios</button>
+          <button className={primaryButton} disabled={!editText.trim()}>{t('common.saveChanges')}</button>
         </form>
       </Sheet>
 
@@ -725,15 +726,15 @@ export function BoardView({ boardId, itemId }: { boardId: string; itemId?: strin
             onNavigate={(i) => location.replace(`#${boardId}/${i.id}`)}
             onCopy={(i) =>
               copyItem(i).then(
-                () => show({ text: 'Copiado' }),
-                () => show({ text: 'No se pudo copiar' }),
+                () => show({ text: t('common.copied') }),
+                () => show({ text: t('common.copyFailed') }),
               )
             }
-            onShare={(i) => shareItem(i).catch((e: Error) => e.name !== 'AbortError' && show({ text: 'No se pudo compartir' }))}
-            onCopyText={(t) =>
-              navigator.clipboard.writeText(t).then(
-                () => show({ text: `Copiado ${t}` }),
-                () => show({ text: 'No se pudo copiar' }),
+            onShare={(i) => shareItem(i).catch((e: Error) => e.name !== 'AbortError' && show({ text: t('common.shareFailed') }))}
+            onCopyText={(value) =>
+              navigator.clipboard.writeText(value).then(
+                () => show({ text: t('common.copiedValue', { value }) }),
+                () => show({ text: t('common.copyFailed') }),
               )
             }
             onDelete={(i) => void remove(i)}

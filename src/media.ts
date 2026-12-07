@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { currentLang } from './i18n'
 import { sourceUrl } from './db'
 import type { Draft, Item } from './types'
 
@@ -100,7 +101,7 @@ export function formatBytes(n?: number) {
     n /= 1000
     i++
   }
-  return `${n.toLocaleString('es', { maximumFractionDigits: n < 10 && i ? 1 : 0 })} ${units[i]}`
+  return `${n.toLocaleString(currentLang(), { maximumFractionDigits: n < 10 && i ? 1 : 0 })} ${units[i]}`
 }
 
 /** Extensión legible: de la URL o del tipo MIME. */

@@ -1,4 +1,5 @@
 // Conversión y utilidades de color para la vista de detalle.
+import { t } from './i18n'
 
 export type RGB = [number, number, number]
 
@@ -82,14 +83,25 @@ export function tones(rgb: RGB): string[] {
   })
 }
 
-/** Nombre aproximado en español, sin pretender ser exacto. */
+type Hue = 'white' | 'black' | 'gray' | 'red' | 'brown' | 'orange' | 'yellow' | 'green' | 'turquoise' | 'blue' | 'violet' | 'pink'
+type Mod = 'light' | 'dark' | 'muted' | 'vivid'
+const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1)
+
+/** Nombre aproximado en el idioma activo, sin pretender ser exacto. */
 export function colorName(rgb: RGB) {
   const [h, s, l] = hsl(rgb)
-  if (l > 0.94) return 'Blanco'
-  if (l < 0.08) return 'Negro'
-  if (s < 0.12) return l > 0.7 ? 'Gris claro' : l < 0.3 ? 'Gris oscuro' : 'Gris'
-  const base =
-    h < 15 || h >= 345 ? 'Rojo' : h < 40 ? (l < 0.42 ? 'Marrón' : 'Naranja') : h < 65 ? 'Amarillo' : h < 170 ? 'Verde' : h < 195 ? 'Turquesa' : h < 255 ? 'Azul' : h < 290 ? 'Violeta' : 'Rosa'
-  const mod = l > 0.72 ? 'claro' : l < 0.3 ? 'oscuro' : s < 0.35 ? 'apagado' : s > 0.8 ? 'vivo' : ''
-  return mod ? `${base} ${mod}` : base
+  const named = (hue: Hue, mod?: Mod) => {
+    const base = t(`colors.${hue}`)
+    if (!mod) return base
+    const m = t(`colors.${mod}`)
+    // El orden cambia por idioma ("Azul claro" / "Light blue"): se pasan ambas formas de cada palabra.
+    return t('colors.withMod', { Base: cap(base), base: base.toLowerCase(), Mod: cap(m), mod: m })
+  }
+  if (l > 0.94) return named('white')
+  if (l < 0.08) return named('black')
+  if (s < 0.12) return named('gray', l > 0.7 ? 'light' : l < 0.3 ? 'dark' : undefined)
+  const hue: Hue =
+    h < 15 || h >= 345 ? 'red' : h < 40 ? (l < 0.42 ? 'brown' : 'orange') : h < 65 ? 'yellow' : h < 170 ? 'green' : h < 195 ? 'turquoise' : h < 255 ? 'blue' : h < 290 ? 'violet' : 'pink'
+  const mod: Mod | undefined = l > 0.72 ? 'light' : l < 0.3 ? 'dark' : s < 0.35 ? 'muted' : s > 0.8 ? 'vivid' : undefined
+  return named(hue, mod)
 }
