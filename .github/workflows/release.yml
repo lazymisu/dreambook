@@ -100,7 +100,7 @@ jobs:
           Set-Content -Path (Join-Path $env:RUNNER_TEMP 'windows-signing.json') -Value $config
           "args=--config $(Join-Path $env:RUNNER_TEMP 'windows-signing.json')" >> $env:GITHUB_OUTPUT
 
-      - uses: tauri-apps/tauri-action@v0
+      - uses: tauri-apps/tauri-action@v1
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           # Llave del updater (obligatoria): firma los paquetes que descarga la app.
