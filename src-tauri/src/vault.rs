@@ -61,7 +61,7 @@ pub fn allow_vault<R: Runtime>(app: AppHandle<R>, path: PathBuf) -> Result<(), S
 /// Primer uso: crea (o reutiliza) `Documentos/Dreambook Vault` y le da permiso a la app,
 /// igual que si el usuario la hubiera elegido en el diálogo. Devuelve la ruta.
 #[tauri::command]
-pub fn default_vault<R: Runtime>(app: AppHandle<R>) -> Result<PathBuf, String> {
+pub async fn default_vault<R: Runtime>(app: AppHandle<R>) -> Result<PathBuf, String> {
   let path = app
     .path()
     .document_dir()

@@ -1,6 +1,7 @@
 import { AnimatePresence, motion, MotionConfig } from 'motion/react'
 import { lazy, Suspense, useCallback, useEffect, useState } from 'react'
 import { BoardView } from './BoardView'
+import { finishWelcome, Welcome, welcomePending } from './Welcome'
 import { Home } from './Home'
 import { currentLang, setLanguage, t } from './i18n'
 import { closeSettings, isSettingsRoute, openSettings } from './nav'
@@ -52,16 +53,33 @@ export function App() {
     return () => media.removeEventListener('change', onChange)
   }, [settings])
 
+  // Bienvenida: `undefined` mientras se decide si mostrarla.
+  const [welcome, setWelcome] = useState<boolean>()
+
+  // Arranque. Quien ya usa la app (tiene vaults o tableros) no ve la bienvenida, salvo que la pida
+  // desde Ajustes → Desarrollador (`forced`).
   useEffect(() => {
-    if (!desktop) return
+    const { forced } = getSettings().onboarding
+    const pending = welcomePending()
+    if (!desktop) {
+      if (!pending) return setWelcome(false)
+      void import('./db').then(async (db) => {
+        const used = (await db.listBoards().catch(() => [])).length > 0
+        if (used && !forced) finishWelcome()
+        setWelcome(!used || !!forced)
+      })
+      return
+    }
     void import('./vaultManager').then(async (v) => {
+      const known = await v.recentVaults().catch(() => [])
+      if (pending && known.length && !forced) finishWelcome()
+      const show = pending && (!known.length || !!forced)
+      setWelcome(show)
       // "Elegir vault al abrir": siempre el lanzador.
       const last = getSettings().startup === 'launcher' ? undefined : await v.lastVault().catch(() => undefined)
       if (last) return v.openVault(last).then(() => setVault(last), () => setVault(null))
-      // Primer uso (ningún vault conocido): se crea uno en Documentos sin preguntar.
-      const known = await v.recentVaults().catch(() => [])
-      if (known.length) return setVault(null)
-      await v.openDefaultVault().then(setVault, () => setVault(null))
+      // Sin vault y con bienvenida: ella lo elige. Sin bienvenida: el lanzador.
+      if (!show) setVault(null)
     })
   }, [])
 
@@ -127,7 +145,19 @@ export function App() {
     <MotionConfig reducedMotion={settings.reduceMotion === 'always' ? 'always' : 'user'}>
       {/* macOS: franja invisible para mover la ventana desde la barra de título integrada. */}
       {desktop && isMac() && <div data-tauri-drag-region className="fixed inset-x-0 top-0 z-[100] h-[var(--safe-top)]" />}
-      {vault === null && (
+      <AnimatePresence>
+        {welcome && (
+          <Welcome
+            vault={vault || undefined}
+            onVault={(path) => {
+              location.hash = ''
+              setVault(path)
+            }}
+            onDone={() => setWelcome(false)}
+          />
+        )}
+      </AnimatePresence>
+      {vault === null && !welcome && (
         <Suspense>
           <Vaults
             key={lang}

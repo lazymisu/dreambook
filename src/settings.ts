@@ -19,7 +19,7 @@ export interface Settings {
   linkPreviews: boolean
   confirmDelete: boolean
   /** Versión de la bienvenida que ya se completó (0 = nunca) y el paso donde quedó. */
-  onboarding: { version: number; step?: number; doneAt?: number }
+  onboarding: { version: number; step?: number; doneAt?: number; forced?: boolean }
   /** Funciones experimentales (sección Desarrollador). */
   flags: Record<string, boolean>
 }

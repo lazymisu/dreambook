@@ -98,7 +98,7 @@ export function Developer({ notify }: { notify: (text: string) => void }) {
         <button
           className={action}
           onClick={() => {
-            updateSettings({ onboarding: { version: 0 } })
+            updateSettings({ onboarding: { version: 0, forced: true } })
             location.hash = ''
             location.reload()
           }}

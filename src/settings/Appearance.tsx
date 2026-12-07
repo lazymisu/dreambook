@@ -32,7 +32,8 @@ function Preview({ theme }: { theme: Theme }) {
   )
 }
 
-export function Appearance() {
+/** Las tres miniaturas de tema; elegir una lo aplica al instante. */
+export function ThemePicker() {
   const s = useSettings()
   const themes: { value: Theme; label: string }[] = [
     { value: 'system', label: t('settings.system') },
@@ -40,38 +41,53 @@ export function Appearance() {
     { value: 'dark', label: t('settings.dark') },
   ]
   return (
+    <div role="radiogroup" aria-label={t('settings.theme')} className="grid grid-cols-3 gap-3 p-3">
+      {themes.map((o) => (
+        <button key={o.value} role="radio" aria-checked={s.theme === o.value} onClick={() => updateSettings({ theme: o.value })} className="press flex flex-col items-center gap-2 border-0 bg-transparent p-0 text-fg">
+          <div className={`w-full rounded-[14px] p-[3px] ring-2 transition-shadow ${s.theme === o.value ? 'ring-accent' : 'ring-transparent'}`}>
+            <Preview theme={o.value} />
+          </div>
+          <span className={`text-[13px] ${s.theme === o.value ? 'font-semibold' : 'text-muted'}`}>{o.label}</span>
+        </button>
+      ))}
+    </div>
+  )
+}
+
+/** Las muestras de color de acento. */
+export function AccentPicker({ className = 'p-4' }: { className?: string }) {
+  const s = useSettings()
+  return (
+    <div role="radiogroup" aria-label={t('settings.accent')} className={`flex flex-wrap gap-3 ${className}`}>
+      {ACCENTS.map((a) => (
+        <button
+          key={a}
+          role="radio"
+          aria-checked={s.accent === a}
+          aria-label={t(`settings.accents.${a}`)}
+          title={t(`settings.accents.${a}`)}
+          onClick={() => updateSettings({ accent: a })}
+          // Cada muestra toma su color con el mismo mecanismo que <html> (ver .accent-swatch en styles.css).
+          data-accent={a}
+          className="accent-swatch press relative grid size-10 place-items-center rounded-full border-0 p-0"
+        >
+          {s.accent === a && <motion.span layoutId="accent-ring" className="absolute -inset-[5px] rounded-full ring-2 ring-fg/70" transition={{ type: 'spring', duration: 0.3, bounce: 0.15 }} />}
+        </button>
+      ))}
+    </div>
+  )
+}
+
+export function Appearance() {
+  const s = useSettings()
+  return (
     <>
       <SectionTitle>{t('settings.sections.appearance')}</SectionTitle>
       <Group title={t('settings.theme')}>
-        <div role="radiogroup" aria-label={t('settings.theme')} className="grid grid-cols-3 gap-3 p-3">
-          {themes.map((o) => (
-            <button key={o.value} role="radio" aria-checked={s.theme === o.value} onClick={() => updateSettings({ theme: o.value })} className="press flex flex-col items-center gap-2 border-0 bg-transparent p-0 text-fg">
-              <div className={`w-full rounded-[14px] p-[3px] ring-2 transition-shadow ${s.theme === o.value ? 'ring-accent' : 'ring-transparent'}`}>
-                <Preview theme={o.value} />
-              </div>
-              <span className={`text-[13px] ${s.theme === o.value ? 'font-semibold' : 'text-muted'}`}>{o.label}</span>
-            </button>
-          ))}
-        </div>
+        <ThemePicker />
       </Group>
       <Group title={t('settings.accent')}>
-        <div role="radiogroup" aria-label={t('settings.accent')} className="flex flex-wrap gap-3 p-4">
-          {ACCENTS.map((a) => (
-            <button
-              key={a}
-              role="radio"
-              aria-checked={s.accent === a}
-              aria-label={t(`settings.accents.${a}`)}
-              title={t(`settings.accents.${a}`)}
-              onClick={() => updateSettings({ accent: a })}
-              // Cada muestra toma el acento de su color con el mismo mecanismo que <html>.
-              data-accent={a}
-              className="accent-swatch press relative grid size-10 place-items-center rounded-full border-0 p-0"
-            >
-              {s.accent === a && <motion.span layoutId="accent-ring" className="absolute -inset-[5px] rounded-full ring-2 ring-fg/70" transition={{ type: 'spring', duration: 0.3, bounce: 0.15 }} />}
-            </button>
-          ))}
-        </div>
+        <AccentPicker />
       </Group>
       <Group>
         <Row label={t('settings.cardSize')} stack>
