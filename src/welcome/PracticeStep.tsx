@@ -4,7 +4,6 @@ import { useEffect, useMemo, useState } from 'react'
 import { draftsFromClipboard, draftsFromTransfer } from '../capture'
 import { t } from '../i18n'
 import { IconClipboard, IconFile, IconLink } from '../icons'
-import { safeUrl } from '../detect'
 import { Code, ease } from '../ItemCard'
 import { hostname, kindName } from '../kinds'
 import { isMac } from '../platform'
@@ -17,13 +16,14 @@ const touch = () => matchMedia('(pointer: coarse)').matches
 function Preview({ draft }: { draft: Draft }) {
   const url = useMemo(() => (draft.blob ? URL.createObjectURL(draft.blob) : undefined), [draft])
   useEffect(() => () => void (url && URL.revokeObjectURL(url)), [url])
-  const src = url ?? safeUrl(draft.text)
   const box = 'overflow-hidden rounded-[20px] bg-card shadow-[0_0_0_1px_var(--line),0_18px_40px_rgb(0_0_0/0.25)]'
-  if (draft.kind === 'image' && src) return <img src={src} alt="" className={`${box} block max-h-[200px] max-w-full object-contain`} referrerPolicy="no-referrer" />
-  if (draft.kind === 'video' && src) return <video src={src} muted autoPlay loop playsInline className={`${box} block max-h-[200px] max-w-full`} />
+  // Solo se dibuja lo pegado como archivo. Una imagen o video pegado como URL no se carga en la práctica
+  // (sería una petición a un sitio ajeno desde el portapapeles): se muestra como enlace con su sitio.
+  if (draft.kind === 'image' && url) return <img src={url} alt="" className={`${box} block max-h-[200px] max-w-full object-contain`} />
+  if (draft.kind === 'video' && url) return <video src={url} muted autoPlay loop playsInline className={`${box} block max-h-[200px] max-w-full`} />
   if (draft.kind === 'color') return <div className={`${box} grid h-[120px] w-[200px] place-items-end p-3 font-mono text-sm`} style={{ background: draft.text }}><span className="rounded-full bg-black/40 px-2 py-0.5 text-white">{draft.text}</span></div>
   if (draft.kind === 'code') return <div className={`${box} max-h-[200px] w-full max-w-[320px] p-4 text-left text-[12px]`}><Code code={draft.text} className="font-mono leading-relaxed" /></div>
-  if (draft.kind === 'link')
+  if (draft.kind === 'link' || ((draft.kind === 'image' || draft.kind === 'video') && draft.text))
     return (
       <div className={`${box} flex w-full max-w-[320px] items-center gap-3 p-4 text-left`}>
         <IconLink size={18} />
