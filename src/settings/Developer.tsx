@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { collectDiagnostics, diagnosticsText, type Diagnostics } from '../diagnostics'
 import { t } from '../i18n'
-import { isTauri } from '../platform'
+import { debugBuild, isTauri } from '../platform'
 import { resetSettings, updateSettings, useSettings } from '../settings'
 import { Group, Row, rowButton, SectionTitle, Toggle } from './ui'
 
@@ -71,7 +71,8 @@ export function Developer({ notify }: { notify: (text: string) => void }) {
       </Group>
 
       <Group title={t('settings.developer.tools')}>
-        {desktop && (
+        {/* El inspector solo existe en builds de debug: en las publicadas no se puede abrir. */}
+        {desktop && debugBuild && (
           <button className={action} onClick={() => void import('@tauri-apps/api/core').then(({ invoke }) => invoke('open_devtools'))}>
             {t('settings.developer.devtools')}
           </button>
