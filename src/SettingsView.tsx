@@ -3,21 +3,23 @@
 import { AnimatePresence, motion } from 'motion/react'
 import { useEffect, useRef, type ReactNode } from 'react'
 import { t } from './i18n'
-import { IconBack, IconChevronRight, IconClose, IconFolder, IconGear, IconInfo, IconKeyboard, IconPalette, IconShield, IconSync } from './icons'
+import { IconBack, IconBug, IconChevronRight, IconClose, IconCode, IconFolder, IconGear, IconInfo, IconKeyboard, IconPalette, IconShield, IconSync } from './icons'
 import { ease } from './ItemCard'
 import { openSettings } from './nav'
 import { useSettings } from './settings'
 import { About } from './settings/About'
 import { Appearance } from './settings/Appearance'
+import { Developer } from './settings/Developer'
 import { General } from './settings/General'
 import { Permissions } from './settings/Permissions'
+import { Report } from './settings/Report'
 import { Shortcuts } from './settings/Shortcuts'
 import { Sync } from './settings/Sync'
 import { VaultSection } from './settings/VaultSection'
 import { isDesktop } from './Spotlight'
 import { Toast, useToast } from './Toast'
 
-export type SectionId = 'general' | 'appearance' | 'vault' | 'permissions' | 'shortcuts' | 'sync' | 'about'
+export type SectionId = 'general' | 'appearance' | 'vault' | 'permissions' | 'shortcuts' | 'sync' | 'developer' | 'report' | 'about'
 
 interface Props {
   section?: string
@@ -46,6 +48,8 @@ export function Settings({ section, vault, onClose, onLeaveVault }: Props) {
     { id: 'permissions', label: t('settings.sections.permissions'), icon: <IconShield size={18} /> },
     { id: 'shortcuts', label: t('settings.sections.shortcuts'), icon: <IconKeyboard size={18} /> },
     ...(settings.flags.sync ? [{ id: 'sync' as const, label: t('settings.sections.sync'), icon: <IconSync size={18} /> }] : []),
+    { id: 'developer', label: t('settings.sections.developer'), icon: <IconCode size={18} /> },
+    { id: 'report', label: t('settings.sections.report'), icon: <IconBug size={18} /> },
     { id: 'about', label: t('settings.sections.about'), icon: <IconInfo size={18} /> },
   ]
   const known = entries.find((e) => e.id === section)?.id
@@ -80,6 +84,10 @@ export function Settings({ section, vault, onClose, onLeaveVault }: Props) {
         return <Shortcuts />
       case 'sync':
         return <Sync />
+      case 'developer':
+        return <Developer notify={(text) => show({ text })} />
+      case 'report':
+        return <Report notify={(text) => show({ text })} />
       case 'about':
         return <About />
     }

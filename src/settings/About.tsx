@@ -1,9 +1,8 @@
+import { REPO } from '../diagnostics'
 import { t } from '../i18n'
 import { IconExternal } from '../icons'
 import { openExternal } from '../platform'
 import { Group, Row } from './ui'
-
-export const REPO = 'https://github.com/lazymisu/dreambook'
 
 export function About() {
   return (

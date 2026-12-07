@@ -21,6 +21,11 @@ export function setupPlatform() {
   // En macOS la barra de título está integrada: el contenido empieza bajo los semáforos.
   if (isMac()) root.classList.add('titlebar-overlay')
 
+  // Los errores del frontend también van al archivo de registros (Ajustes → Desarrollador lo abre).
+  const report = (message: string) => void import('@tauri-apps/plugin-log').then((log) => log.error(message)).catch(() => {})
+  addEventListener('error', (e) => report(`${e.message} (${e.filename}:${e.lineno})`))
+  addEventListener('unhandledrejection', (e) => report(`Promesa rechazada: ${e.reason instanceof Error ? (e.reason.stack ?? e.reason.message) : String(e.reason)}`))
+
   // El webview ignora target="_blank": esos enlaces van al navegador del sistema.
   document.addEventListener('click', (e) => {
     const a = (e.target as Element | null)?.closest?.('a[href]') as HTMLAnchorElement | null

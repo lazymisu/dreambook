@@ -98,5 +98,7 @@ export async function openDefaultVault() {
 }
 
 export const currentVault = () => current?.path
+/** Datos del vault abierto (para el diagnóstico). */
+export const currentVaultInfo = () => current?.store.info()
 
 export const revealVault = (path: string) => revealItemInDir(path)
