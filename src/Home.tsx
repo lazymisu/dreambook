@@ -1,10 +1,11 @@
 import { AnimatePresence, motion } from 'motion/react'
 import { t } from './i18n'
+import { openSettings } from './nav'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Cover } from './Cover'
 import { boardSummaries, createBoard, deleteBoard, renameBoard, reorderBoards, subscribe, type BoardSummary } from './db'
 import { Halo, type HaloAction } from './Halo'
-import { IconChevronDown, IconExpand, IconPencil, IconPlus, IconSearch, IconTrash } from './icons'
+import { IconChevronDown, IconExpand, IconGear, IconPencil, IconPlus, IconSearch, IconTrash } from './icons'
 import { Library } from './Library'
 import { Onboarding } from './Onboarding'
 import { Search, type SearchHandle } from './Search'
@@ -131,18 +132,28 @@ export function Home({ vault, onLeaveVault }: Props) {
             <span className="truncate">{vault ? vaultLabel(vault) : 'Dreambook'}</span>
             <IconChevronDown size={14} />
           </button>
-          <button
-            aria-label={t('common.search')}
-            title={t('home.searchShortcut')}
-            className="press glass grid size-11 flex-none place-items-center rounded-full p-0"
-            onClick={() => {
-              // El foco va dentro del toque para que iOS abra el teclado.
-              search.current?.focus()
-              setSearching(true)
-            }}
-          >
-            <IconSearch size={18} />
-          </button>
+          <div className="flex gap-2">
+            <button
+              aria-label={t('home.settings')}
+              title={t('settings.open')}
+              className="press glass grid size-11 flex-none place-items-center rounded-full p-0"
+              onClick={() => openSettings()}
+            >
+              <IconGear size={18} />
+            </button>
+            <button
+              aria-label={t('common.search')}
+              title={t('home.searchShortcut')}
+              className="press glass grid size-11 flex-none place-items-center rounded-full p-0"
+              onClick={() => {
+                // El foco va dentro del toque para que iOS abra el teclado.
+                search.current?.focus()
+                setSearching(true)
+              }}
+            >
+              <IconSearch size={18} />
+            </button>
+          </div>
         </div>
         <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.35, ease }}>
           <h1 className="mb-0 mt-7 text-[44px] font-semibold leading-none tracking-[-0.04em]">{t('home.title')}</h1>

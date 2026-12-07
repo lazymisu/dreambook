@@ -2,7 +2,8 @@
 // en la web, "Este navegador" con la opción de exportar todo para abrirlo en el escritorio.
 import { useState } from 'react'
 import { t } from './i18n'
-import { IconDownload, IconFolder, IconMove, IconUpload } from './icons'
+import { IconDownload, IconFolder, IconGear, IconMove, IconUpload } from './icons'
+import { openSettings } from './nav'
 import { isMac } from './platform'
 import { Sheet, sheetRow } from './Sheet'
 
@@ -17,7 +18,8 @@ interface Props {
 
 const counts = (r: { boards: number; items: number }) => t('common.boardsAndRefs', { boards: t('common.boards', { count: r.boards }), refs: t('common.references', { count: r.items }) })
 
-export function Library({ open, onClose, vault, onLeaveVault, notify }: Props) {
+/** Exportar e importar .zip; lo comparten esta hoja y Ajustes → Vault. */
+export function useLibraryActions({ vault, notify, onDone }: { vault?: string; notify: (text: string) => void; onDone?: () => void }) {
   const [busy, setBusy] = useState(false)
 
   const task = async (run: () => Promise<string | void>) => {
@@ -26,7 +28,7 @@ export function Library({ open, onClose, vault, onLeaveVault, notify }: Props) {
     try {
       const done = await run()
       if (done) notify(done)
-      onClose()
+      onDone?.()
     } catch (e) {
       notify(e instanceof Error ? e.message : t('common.somethingWrong'))
     } finally {
@@ -59,6 +61,12 @@ export function Library({ open, onClose, vault, onLeaveVault, notify }: Props) {
       return t('library.imported', { counts: counts(await importZip(await readFile(path))) })
     })
 
+  return { busy, exportAll, importCopy }
+}
+
+export function Library({ open, onClose, vault, onLeaveVault, notify }: Props) {
+  const { busy, exportAll, importCopy } = useLibraryActions({ vault, notify, onDone: onClose })
+
   if (!vault)
     return (
       <Sheet open={open} onClose={onClose} title={t('library.browser')}>
@@ -68,6 +76,17 @@ export function Library({ open, onClose, vault, onLeaveVault, notify }: Props) {
         <button className={sheetRow} disabled={busy} onClick={() => void exportAll()}>
           <IconDownload size={19} />
           <span className="flex-1">{busy ? t('library.preparing') : t('library.exportAll')}</span>
+        </button>
+        <div className="h-2" />
+        <button
+          className={sheetRow}
+          onClick={() => {
+            onClose()
+            openSettings('vault')
+          }}
+        >
+          <IconGear size={19} />
+          <span className="flex-1">{t('library.settings')}</span>
         </button>
       </Sheet>
     )
@@ -103,6 +122,16 @@ export function Library({ open, onClose, vault, onLeaveVault, notify }: Props) {
         >
           <IconMove size={19} />
           <span className="flex-1">{t('library.switchVault')}</span>
+        </button>
+        <button
+          className={sheetRow}
+          onClick={() => {
+            onClose()
+            openSettings('vault')
+          }}
+        >
+          <IconGear size={19} />
+          <span className="flex-1">{t('library.settings')}</span>
         </button>
       </div>
     </Sheet>

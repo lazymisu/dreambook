@@ -2,6 +2,17 @@ import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 import { VitePWA } from 'vite-plugin-pwa'
+import { execSync } from 'node:child_process'
+import { readFileSync } from 'node:fs'
+
+const version = (JSON.parse(readFileSync('package.json', 'utf8')) as { version: string }).version
+const commit = (() => {
+  try {
+    return execSync('git rev-parse --short HEAD').toString().trim()
+  } catch {
+    return 'dev'
+  }
+})()
 
 // La CLI de Tauri define TAURI_ENV_PLATFORM al correr `tauri dev` / `tauri build`.
 const tauri = !!process.env.TAURI_ENV_PLATFORM
@@ -12,6 +23,8 @@ export default defineConfig({
   // Puerto fijo para que coincida con `devUrl` en src-tauri/tauri.conf.json.
   server: tauri ? { port: 1420, strictPort: true, watch: { ignored: ['**/src-tauri/**'] } } : undefined,
   envPrefix: ['VITE_', 'TAURI_ENV_'],
+  // Versión y commit para Acerca de, Desarrollador y los reportes.
+  define: { __APP_VERSION__: JSON.stringify(version), __COMMIT__: JSON.stringify(commit) },
   plugins: [
     react(),
     tailwindcss(),

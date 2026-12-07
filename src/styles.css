@@ -36,12 +36,15 @@
   color-scheme: light;
 }
 /* Colores de acento: cada uno con su versión para fondo oscuro y para fondo claro. */
-:root { --accent-dark: #c9b8ff; --on-accent-dark: #120f1c; --accent-light: #5b3fd0; --on-accent-light: #ffffff; }
-:root[data-accent="azul"] { --accent-dark: #9cc2ff; --on-accent-dark: #0b1424; --accent-light: #2457c5; }
-:root[data-accent="verde"] { --accent-dark: #8fe0b4; --on-accent-dark: #08190f; --accent-light: #18794e; }
-:root[data-accent="ambar"] { --accent-dark: #f7c97e; --on-accent-dark: #221503; --accent-light: #a35200; }
-:root[data-accent="rosa"] { --accent-dark: #f7a8cb; --on-accent-dark: #250913; --accent-light: #c2296b; }
+:root, [data-accent="violeta"] { --accent-dark: #c9b8ff; --on-accent-dark: #120f1c; --accent-light: #5b3fd0; --on-accent-light: #ffffff; }
+:root[data-accent="azul"], [data-accent="azul"] { --accent-dark: #9cc2ff; --on-accent-dark: #0b1424; --accent-light: #2457c5; }
+:root[data-accent="verde"], [data-accent="verde"] { --accent-dark: #8fe0b4; --on-accent-dark: #08190f; --accent-light: #18794e; }
+:root[data-accent="ambar"], [data-accent="ambar"] { --accent-dark: #f7c97e; --on-accent-dark: #221503; --accent-light: #a35200; }
+:root[data-accent="rosa"], [data-accent="rosa"] { --accent-dark: #f7a8cb; --on-accent-dark: #250913; --accent-light: #c2296b; }
 .scope-dark { color: var(--fg); }
+/* Muestras de acento en Ajustes: cada una con su propio par (ver [data-accent] arriba). */
+.accent-swatch { background: var(--accent-dark); }
+:root[data-theme="light"] .accent-swatch { background: var(--accent-light); }
 
 /* Margen superior: la muesca en el celular; en macOS (Tauri), la barra de título integrada. */
 :root { --safe-top: env(safe-area-inset-top, 0px); }

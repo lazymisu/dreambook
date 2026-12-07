@@ -1,4 +1,5 @@
 import { isTauri } from './platform'
+import { getSettings } from './settings'
 import { parsePreview } from './shared/preview'
 import type { LinkPreview } from './types'
 
@@ -7,6 +8,8 @@ const pick = ({ title, description, image, site, icon }: LinkPreview): LinkPrevi
 
 /** Vista previa de un enlace. `null` = no hay; lanza si no hay red. */
 export async function fetchPreview(url: string): Promise<LinkPreview | null> {
+  // Desactivadas en Ajustes: como si no hubiera red, así se piden si se vuelven a activar.
+  if (!getSettings().linkPreviews) throw new Error('vistas previas desactivadas')
   if (isTauri()) return fetchDirect(url)
   // En la web, CORS impide leer otras páginas: lo hace la función /api/preview.
   const res = await fetch(`/api/preview?url=${encodeURIComponent(url)}`)
