@@ -7,6 +7,8 @@ import { currentLang, setLanguage, t } from './i18n'
 import { closeSettings, isSettingsRoute, openSettings } from './nav'
 import { isMac, isTauri } from './platform'
 import { applyAppearance, getSettings, resolvedTheme, useSettings } from './settings'
+import { UpdateBanner } from './UpdateBanner'
+import { checkOnStartup } from './updater'
 
 // Solo en escritorio: el lanzador y los plugins de Tauri no pesan en la web.
 const Vaults = lazy(() => import('./Vaults').then((m) => ({ default: m.Vaults })))
@@ -155,12 +157,17 @@ export function App() {
     if (!itemId) scrollTo(0, 0)
   }, [boardId]) // eslint-disable-line react-hooks/exhaustive-deps
 
+  useEffect(() => {
+    checkOnStartup()
+  }, [])
+
   const closeSettingsHere = useCallback(() => closeSettings(behind), [behind])
 
   return (
     <MotionConfig reducedMotion={settings.reduceMotion === 'always' ? 'always' : 'user'}>
       {/* macOS: franja invisible para mover la ventana desde la barra de título integrada. */}
       {desktop && isMac() && <div data-tauri-drag-region className="fixed inset-x-0 top-0 z-[100] h-[var(--safe-top)]" />}
+      {desktop && <UpdateBanner key={lang} />}
       <AnimatePresence>
         {welcome && (
           <Welcome

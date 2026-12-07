@@ -2,7 +2,43 @@ import { REPO } from '../diagnostics'
 import { t } from '../i18n'
 import { IconExternal } from '../icons'
 import { openExternal } from '../platform'
-import { Group, Row } from './ui'
+import { updateSettings, useSettings } from '../settings'
+import { checkForUpdates, installUpdate, updatesSupported, useUpdate } from '../updater'
+import { Group, Row, rowButton, Toggle } from './ui'
+
+function Updates() {
+  const s = useSettings()
+  const update = useUpdate()
+  const busy = update.status === 'checking' || update.status === 'downloading' || update.status === 'ready'
+  const status =
+    update.status === 'checking'
+      ? t('settings.about.checking')
+      : update.status === 'none'
+        ? t('settings.about.upToDate')
+        : update.status === 'error'
+          ? t('settings.about.checkFailed')
+          : 'version' in update
+            ? t('settings.about.available', { version: update.version })
+            : undefined
+  return (
+    <Group title={t('settings.about.updates')} note={status}>
+      <Row label={t('settings.about.autoUpdate')} hint={t('settings.about.autoUpdateHint')} htmlFor="auto-update">
+        <Toggle id="auto-update" checked={s.autoUpdate} onChange={(on) => updateSettings({ autoUpdate: on })} />
+      </Row>
+      <Row label={t('settings.about.version', { version: __APP_VERSION__ })}>
+        {update.status === 'available' ? (
+          <button className={rowButton} onClick={() => void installUpdate()}>
+            {t('settings.about.install')}
+          </button>
+        ) : (
+          <button className={rowButton} disabled={busy} onClick={() => void checkForUpdates()}>
+            {update.status === 'checking' ? t('settings.about.checking') : t('settings.about.checkNow')}
+          </button>
+        )}
+      </Row>
+    </Group>
+  )
+}
 
 export function About() {
   return (
@@ -15,6 +51,7 @@ export function About() {
           {t('settings.about.version', { version: __APP_VERSION__ })} · {__COMMIT__}
         </p>
       </div>
+      {updatesSupported() && <Updates />}
       <Group>
         <button className="press flex min-h-14 w-full items-center gap-3 border-0 bg-transparent px-4 text-left text-[15px] font-medium text-fg" onClick={() => void openExternal(REPO)}>
           <span className="flex-1">{t('settings.about.repo')}</span>

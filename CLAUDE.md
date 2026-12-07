@@ -14,6 +14,8 @@ npm run tauri:dev    # app de escritorio (Vite en el puerto 1420 + ventana Tauri
 npm run tauri:build  # empaqueta la app (.app/.dmg en macOS) en src-tauri/target/
 ```
 
+**Ramas**: se trabaja en `develop` (una rama por fase o arreglo, con PR hacia `develop`); `master` es lo publicado, despliega Vercel y de ahí salen los tags `vX.Y.Z` que disparan el workflow de release. Proceso y secretos en `docs/releases.md`.
+
 Antes de dar algo por terminado: `npm test` y `npm run build` deben pasar (el build es el chequeo de tipos). No hay ESLint ni Prettier.
 
 ## Stack
@@ -24,7 +26,9 @@ Antes de dar algo por terminado: `npm test` y `npm run build` deben pasar (el bu
 - `idb` sobre IndexedDB para guardar todo; `shiki` (carga diferida, motor JS) para colorear código.
 - `i18next` + `react-i18next` para los idiomas (español incluido, inglés con carga diferida).
 - Fuentes Geist / Geist Mono (`@fontsource-variable`).
-- **Escritorio**: Tauri 2 con los plugins `fs`, `persisted-scope`, `dialog`, `store`, `http`, `opener`, `clipboard-manager`, `window-state`, `os` y `log` (registros también en producción) (permisos en `src-tauri/capabilities/`). Las versiones de los paquetes `@tauri-apps/plugin-*` deben coincidir en major.minor con sus crates, o `tauri dev` no arranca. Con `TAURI_ENV_PLATFORM` (lo define la CLI de Tauri) `vite.config.ts` quita el service worker y fija el puerto 1420.
+- **Escritorio**: Tauri 2 con los plugins `fs`, `persisted-scope`, `dialog`, `store`, `http`, `opener`, `clipboard-manager`, `window-state`, `os`, `log` (registros también en producción), `updater` y `process` (permisos en `src-tauri/capabilities/`). Las versiones de los paquetes `@tauri-apps/plugin-*` deben coincidir en major.minor con sus crates, o `tauri dev` no arranca. Con `TAURI_ENV_PLATFORM` (lo define la CLI de Tauri) `vite.config.ts` quita el service worker y fija el puerto 1420.
+- **Distribución** (`.github/workflows/`): `ci.yml` (tests, build y `cargo check` en cada PR) y `release.yml` (`tauri-action` para macOS universal, Windows y Linux, borrador en Releases con `latest.json`; firma de macOS/Windows solo si hay secretos). La versión vive solo en `package.json`. `tauri.release.conf.json` activa los paquetes del updater únicamente en el release, así los builds locales no necesitan la llave privada.
+- **Actualizaciones** (`updater.ts`, `UpdateBanner.tsx`): `plugin-updater` lee `latest.json` de los Releases, valida la firma con la llave pública de `tauri.conf.json`, descarga e instala y reinicia con `plugin-process`. Busca al abrir si está el ajuste `autoUpdate`, y desde Ajustes → Acerca de. Nunca instala sin un clic.
 - `api/preview.ts`: única función de servidor (Vercel, `GET /api/preview?url=…`), lee Open Graph con protección SSRF; el parser vive en `src/shared/preview.ts` (compartido con el escritorio, que hace el fetch con el plugin http sin pasar por la función). Despliegue en Vercel (`dreambook-tau.vercel.app`).
 
 ## Arquitectura

@@ -1,7 +1,7 @@
 {
   "$schema": "../node_modules/@tauri-apps/cli/config.schema.json",
   "productName": "Dreambook",
-  "version": "0.1.0",
+  "version": "../package.json",
   "identifier": "app.dreambook.desktop",
   "build": {
     "frontendDist": "../dist",
@@ -55,6 +55,12 @@
   "plugins": {
     "fs": {
       "requireLiteralLeadingDot": false
+    },
+    "updater": {
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDU3MUZFNzg2QjUzRjVEQ0UKUldUT1hUKzFodWNmVjVjNGEzMzZ3M2twcmF3UkJWenNtYnhyWXdBOTBtSVNXYk9VQ3p4OHFJRGsK",
+      "endpoints": [
+        "https://github.com/lazymisu/dreambook/releases/latest/download/latest.json"
+      ]
     }
   }
 }
