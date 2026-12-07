@@ -23,7 +23,7 @@ jobs:
           - platform: ubuntu-22.04
     runs-on: ${{ matrix.platform }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: El tag coincide con la versión de package.json
         if: startsWith(github.ref, 'refs/tags/')
