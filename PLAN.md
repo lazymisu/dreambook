@@ -186,12 +186,15 @@ Verificación:
 - Tests del motor contra un servidor en memoria: dos clientes simulados, ediciones cruzadas, borrado frente a edición, blob subido una sola vez.
 - E2E: levantar `server/` con Docker y conectar el escritorio y la web al mismo vault. Agregar en uno y ver que aparece en el otro. Editar sin conexión en ambos, reconectar y comprobar que la copia "(conflicto)" queda correcta.
 
-## Fase 5 — Distribución
+## Fase 5 — Distribución ✅ Hecha
 
-- GitHub Actions con `tauri-action` en macOS (universal), Windows y Linux (AppImage y deb). Artefactos en Releases.
-- Firma y notarización en macOS y Windows (requiere los certificados del usuario).
-- `plugin-updater` con un endpoint en Releases.
+- **Workflows**: `release.yml` arma con `tauri-action` macOS (universal), Windows (NSIS y MSI) y Linux (AppImage, deb y rpm) al subir un tag `vX.Y.Z`, y deja un borrador en Releases con `latest.json`. `ci.yml` corre tests, build y `cargo check` en cada PR y en `develop`/`master`.
+- **Firma preparada**: macOS (firma y notarización) y Windows (certificado `.pfx`) se activan solos si existen los secretos; sin ellos los instaladores salen sin firmar.
+- **Updater**: `plugin-updater` + `plugin-process`, manifiesto en `releases/latest/download/latest.json`, llave pública en `tauri.conf.json` y privada como secreto. La app busca al abrir (ajuste "Buscar al abrir"), avisa con un aviso arriba y nunca instala sin preguntar. Ajustes → Acerca de tiene "Buscar ahora".
+- **Versión única** en `package.json` (`tauri.conf.json` la lee de ahí).
+- **Ramas**: se trabaja en `develop`; `master` es lo publicado y de donde salen los tags.
 - El deploy en Vercel sigue igual para la web.
+- Proceso completo y secretos en `docs/releases.md`.
 
 ---
 

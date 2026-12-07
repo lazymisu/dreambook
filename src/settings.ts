@@ -18,6 +18,8 @@ export interface Settings {
   /** Pedir título e imagen de los enlaces a internet. */
   linkPreviews: boolean
   confirmDelete: boolean
+  /** Escritorio: buscar actualizaciones al abrir. */
+  autoUpdate: boolean
   /** Versión de la bienvenida que ya se completó (0 = nunca) y el paso donde quedó. */
   onboarding: { version: number; step?: number; doneAt?: number; forced?: boolean }
   /** Funciones experimentales (sección Desarrollador). */
@@ -35,6 +37,7 @@ export const DEFAULTS: Settings = {
   startup: 'last',
   linkPreviews: true,
   confirmDelete: true,
+  autoUpdate: true,
   onboarding: { version: 0 },
   flags: {},
 }

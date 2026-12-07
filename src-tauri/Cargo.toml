@@ -32,6 +32,8 @@ tauri-plugin-persisted-scope = { version = "2", features = ["protocol-asset"] }
 sha2 = "0.10"
 
 [target.'cfg(not(any(target_os = "android", target_os = "ios")))'.dependencies]
+tauri-plugin-updater = "2"
+tauri-plugin-process = "2"
 tauri-plugin-window-state = "2"
 
 # Estado del permiso de cámara en macOS (AVCaptureDevice).

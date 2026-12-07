@@ -29,7 +29,11 @@ pub fn run() {
     );
 
   #[cfg(desktop)]
-  let builder = builder.plugin(tauri_plugin_window_state::Builder::new().build());
+  let builder = builder
+    .plugin(tauri_plugin_window_state::Builder::new().build())
+    // Actualizaciones: el manifiesto latest.json vive en los Releases de GitHub (ver docs/releases.md).
+    .plugin(tauri_plugin_updater::Builder::new().build())
+    .plugin(tauri_plugin_process::init());
 
   // El ítem "Ajustes…" del menú de macOS se arma desde el frontend (para traducirlo), pero su
   // acción en JS no siempre llega: el evento se reenvía desde aquí y la página lo escucha.
