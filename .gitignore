@@ -2,3 +2,7 @@ node_modules
 dist
 .DS_Store
 *.log
+
+# Variables locales de Vite (p. ej. VITE_POSTHOG_KEY)
+.env.local
+.env.*.local

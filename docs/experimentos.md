@@ -11,7 +11,15 @@ Dreambook usa [PostHog](https://eu.posthog.com) (nube de la UE) para tres cosas:
 3. Guárdala como `VITE_POSTHOG_KEY`:
    - Vercel → Project → Settings → Environment Variables (Production y Preview).
    - GitHub → Settings → Secrets and variables → Actions → pestaña **Variables** (no *Secrets*): `gh variable set VITE_POSTHOG_KEY`.
-   - En local, si quieres probar: `VITE_POSTHOG_KEY=phc_… npm run dev`.
+   - En local, si quieres probar: crea `.env.local` con `VITE_POSTHOG_KEY=phc_…` (está en `.gitignore`); Vite lo lee en `npm run dev` y en `npm run tauri:dev`.
+
+Para comprobar que llega: en Network deben verse `eu.i.posthog.com/flags` y `/e/` con 200 (después de tocar "Entendido" en el aviso), y en PostHog → Activity los eventos con el id del dispositivo. Para ver cómo evalúa un flag para un id:
+
+```bash
+curl -s 'https://eu.i.posthog.com/flags/?v=2' -H 'Content-Type: application/json' -d '{"api_key":"phc_…","distinct_id":"<id de Acerca de>"}'
+```
+
+Un experimento tiene que crearse en **Experiments** (no como flag suelto) y estar lanzado; si no, `/flags` responde `has_experiment: false`.
 
 Sin la clave, todo es un no-op: los builds locales y los forks no envían nada.
 
