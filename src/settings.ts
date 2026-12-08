@@ -22,7 +22,11 @@ export interface Settings {
   autoUpdate: boolean
   /** Versión de la bienvenida que ya se completó (0 = nunca) y el paso donde quedó. */
   onboarding: { version: number; step?: number; doneAt?: number; forced?: boolean }
-  /** Funciones experimentales (sección Desarrollador). */
+  /** Estadísticas anónimas de uso (PostHog). Activas por defecto, pero no salen hasta mostrar el aviso. */
+  analytics: boolean
+  /** Cuándo se mostró el aviso de estadísticas (bienvenida o banner). */
+  analyticsNoticeAt?: number
+  /** Overrides locales de feature flags (sección Desarrollador); ver flags.ts. */
   flags: Record<string, boolean>
 }
 
@@ -39,6 +43,7 @@ export const DEFAULTS: Settings = {
   confirmDelete: true,
   autoUpdate: true,
   onboarding: { version: 0 },
+  analytics: true,
   flags: {},
 }
 
@@ -54,7 +59,7 @@ export function parseSettings(raw: string | null | undefined): Settings {
   } catch {
     // JSON inválido: se ignora.
   }
-  return { ...DEFAULTS, ...saved, onboarding: { ...DEFAULTS.onboarding, ...saved.onboarding }, flags: { ...saved.flags } }
+  return { ...DEFAULTS, ...saved, onboarding: { ...DEFAULTS.onboarding, ...saved.onboarding }, flags: Object.fromEntries(Object.entries(saved.flags ?? {}).filter(([, v]) => typeof v === 'boolean')) }
 }
 
 const read = () => {

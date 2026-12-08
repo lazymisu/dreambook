@@ -1,6 +1,8 @@
 // Datos para depurar y para los reportes: versión, sistema, store y cantidades.
 // Nunca incluye contenido de los tableros, y las rutas van con "~" en lugar de la carpeta del usuario.
 import { activeStore } from './db'
+import { deviceId } from './analytics'
+import { getFlag, KNOWN_FLAGS, type FlagKey } from './flags'
 import { currentLang, t } from './i18n'
 import { isTauri } from './platform'
 import { getSettings } from './settings'
@@ -8,6 +10,7 @@ import { getSettings } from './settings'
 export type Diagnostics = Record<string, string | number | boolean>
 
 export const REPO = 'https://github.com/lazymisu/dreambook'
+export const AUTHOR = 'https://github.com/lazymisu'
 
 /** Quita el nombre de usuario de una ruta. */
 export const homeless = (path: string) => path.replace(/^\/Users\/[^/]+|^\/home\/[^/]+|^[A-Z]:\\Users\\[^\\]+/, '~')
@@ -52,7 +55,7 @@ async function vault(): Promise<Diagnostics> {
 
 export async function collectDiagnostics(): Promise<Diagnostics> {
   const s = getSettings()
-  const flags = Object.entries(s.flags).filter(([, on]) => on).map(([k]) => k)
+  const flags = (Object.keys(KNOWN_FLAGS) as FlagKey[]).map((k) => `${k}=${String(getFlag(k))}`)
   return {
     version: __APP_VERSION__,
     commit: __COMMIT__,
@@ -61,7 +64,9 @@ export async function collectDiagnostics(): Promise<Diagnostics> {
     appearance: `${s.theme} · ${s.accent} · ${s.cardSize}${s.reduceMotion === 'always' ? ' · reduce' : ''}`,
     screen: `${innerWidth}×${innerHeight} @${devicePixelRatio}x`,
     online: navigator.onLine,
-    ...(flags.length ? { flags: flags.join(', ') } : {}),
+    flags: flags.join(', '),
+    device: deviceId(),
+    analytics: s.analytics,
     ...(await vault()),
     ...(await data()),
   }

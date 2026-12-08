@@ -84,7 +84,11 @@
     -webkit-tap-highlight-color: transparent; -webkit-text-size-adjust: 100%;
     overscroll-behavior: none; -webkit-font-smoothing: antialiased;
   }
-  body { margin: 0; }
+  /* Como una app: la interfaz no se selecciona ni muestra el cursor de texto. Lo que sí se puede copiar
+     (campos, notas, código) lleva `select-text`. */
+  body { margin: 0; cursor: default; -webkit-user-select: none; user-select: none; }
+  input, textarea, [contenteditable="true"], [contenteditable=""] { -webkit-user-select: text; user-select: text; }
+  img, a { -webkit-user-drag: none; }
   button, a, [role="button"] { touch-action: manipulation; }
   button { cursor: pointer; -webkit-user-select: none; user-select: none; font: inherit; color: inherit; }
   button:disabled { cursor: default; opacity: 0.45; }

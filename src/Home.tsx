@@ -1,4 +1,5 @@
-import { AnimatePresence, motion } from 'motion/react'
+import { motion } from 'motion/react'
+import { track } from './analytics'
 import { t } from './i18n'
 import { openSettings } from './nav'
 import { useCallback, useEffect, useRef, useState } from 'react'
@@ -32,8 +33,7 @@ export function Home({ vault, onLeaveVault }: Props) {
   const [searching, setSearching] = useState(false)
   const search = useRef<SearchHandle>(null)
   const cols = useColumns()
-  // Clic derecho sobre un tablero y las hojas de renombrar / eliminar.
-  const [menu, setMenu] = useState<{ x: number; y: number; board: BoardSummary }>()
+  // Hojas de renombrar / eliminar.
   const [target, setTarget] = useState<{ board: BoardSummary; panel: 'rename' | 'delete' }>()
   const [rename, setRename] = useState('')
 
@@ -55,20 +55,6 @@ export function Home({ vault, onLeaveVault }: Props) {
     load()
   }, [load])
   const press = usePressReorder({ list: boards ?? [], actionsFor, onReorder, disabled: searching })
-
-  useEffect(() => {
-    if (!menu) return
-    const close = () => setMenu(undefined)
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && close()
-    addEventListener('click', close)
-    addEventListener('scroll', close)
-    addEventListener('keydown', onKey)
-    return () => {
-      removeEventListener('click', close)
-      removeEventListener('scroll', close)
-      removeEventListener('keydown', onKey)
-    }
-  }, [menu])
 
   useEffect(() => {
     load()
@@ -98,6 +84,7 @@ export function Home({ vault, onLeaveVault }: Props) {
         <Onboarding
           onCreate={async (n) => {
             const board = await createBoard(n)
+            track('board_created')
             location.hash = board.id
           }}
         />
@@ -168,24 +155,34 @@ export function Home({ vault, onLeaveVault }: Props) {
           const lifted = press.lifted(b.id)
           const dragging = press.dragId === b.id
           return (
-            <motion.a
+            // Un div y no un <a href>: mantener presionado un enlace abre la vista previa del navegador
+            // (Firefox, Safari y el WebView de macOS) encima del halo.
+            <motion.div
               key={b.id}
-              href={`#${b.id}`}
+              role="link"
+              tabIndex={0}
+              aria-label={b.name}
               data-card={b.id}
               draggable={false}
               layout={dragging ? false : 'position'}
               initial={{ opacity: 0, y: 16 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.32, ease, delay: 0.04 + i * 0.03, layout: { type: 'spring', duration: 0.35, bounce: 0.15 } }}
-              className="group relative flex select-none flex-col gap-2.5 text-fg no-underline [-webkit-touch-callout:none]"
+              className="group relative flex cursor-pointer select-none flex-col gap-2.5 rounded-3xl text-fg outline-none focus-visible:ring-2 focus-visible:ring-accent [-webkit-touch-callout:none]"
               style={{ zIndex: lifted ? 50 : undefined }}
               onPointerDown={press.pressStart(b)}
-              onClick={(e) => press.consumeClick() && e.preventDefault()}
+              onClick={() => {
+                if (!press.consumeClick()) location.hash = b.id
+              }}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' && e.target === e.currentTarget) location.hash = b.id
+              }}
               onContextMenu={(e) => {
                 e.preventDefault()
                 // En el celular el clic largo ya abre el halo.
                 if (e.nativeEvent instanceof PointerEvent && e.nativeEvent.pointerType === 'touch') return
-                setMenu({ x: Math.min(e.clientX, innerWidth - 220), y: Math.min(e.clientY, innerHeight - 110), board: b })
+                // Con el mouse, la misma ruleta que al mantener presionado.
+                press.showMenu(b, e.currentTarget)
               }}
             >
               <motion.div
@@ -202,7 +199,7 @@ export function Home({ vault, onLeaveVault }: Props) {
                   <div className="mt-0.5 text-[13px] text-muted">{t('common.references', { count: b.count })}</div>
                 </div>
               </motion.div>
-            </motion.a>
+            </motion.div>
           )
         })}
       </div>
@@ -226,29 +223,6 @@ export function Home({ vault, onLeaveVault }: Props) {
       </motion.div>
 
       <Halo state={press.menuFor} hot={press.hot} onClose={press.closeMenu} />
-
-      <AnimatePresence>
-        {menu && (
-          <motion.div
-            role="menu"
-            initial={{ opacity: 0, scale: 0.96 }}
-            animate={{ opacity: 1, scale: 1 }}
-            exit={{ opacity: 0, transition: { duration: 0.1 } }}
-            transition={{ duration: 0.15, ease }}
-            style={{ left: menu.x, top: menu.y, transformOrigin: 'top left' }}
-            className="glass fixed z-40 flex w-52 flex-col rounded-2xl p-1.5"
-          >
-            <button role="menuitem" className="flex items-center gap-2.5 rounded-xl border-0 bg-transparent px-3 py-2.5 text-left text-sm hover:bg-soft" onClick={() => startRename(menu.board)}>
-              <IconPencil size={16} />
-              {t('common.rename')}
-            </button>
-            <button role="menuitem" className="flex items-center gap-2.5 rounded-xl border-0 bg-transparent px-3 py-2.5 text-left text-sm text-[#ff8a8a] hover:bg-soft" onClick={() => setTarget({ board: menu.board, panel: 'delete' })}>
-              <IconTrash size={16} />
-              {t('common.delete')}
-            </button>
-          </motion.div>
-        )}
-      </AnimatePresence>
 
       <Sheet open={target?.panel === 'rename'} onClose={() => setTarget(undefined)} title={t('home.renameBoard')}>
         <form
@@ -296,6 +270,7 @@ export function Home({ vault, onLeaveVault }: Props) {
             e.preventDefault()
             if (!name.trim()) return
             const board = await createBoard(name.trim())
+            track('board_created')
             setName('')
             setCreating(false)
             location.hash = board.id

@@ -1,9 +1,47 @@
 import { useEffect, useState } from 'react'
 import { collectDiagnostics, diagnosticsText, type Diagnostics } from '../diagnostics'
 import { t } from '../i18n'
-import { isTauri } from '../platform'
+import { debugBuild, isTauri } from '../platform'
 import { resetSettings, updateSettings, useSettings } from '../settings'
-import { Group, Row, rowButton, SectionTitle, Toggle } from './ui'
+import { getFlag, KNOWN_FLAGS, remoteValue, type FlagKey } from '../flags'
+import { Group, Row, rowButton, SectionTitle, Segmented } from './ui'
+
+/** Cada flag conocido con su valor de PostHog y un override local para prenderlo o apagarlo en este dispositivo. */
+function Flags() {
+  const s = useSettings()
+  const word = (v: boolean | undefined) => (v === undefined ? '–' : v ? t('settings.developer.flagOn') : t('settings.developer.flagOff'))
+  return (
+    <Group title={t('settings.developer.flags')} note={t('settings.developer.flagsHint')}>
+      {(Object.keys(KNOWN_FLAGS) as FlagKey[]).map((key) => {
+        const override = s.flags[key]
+        return (
+          <Row
+            key={key}
+            stack
+            label={<span className="font-mono text-[14px]">{key}</span>}
+            hint={`${t(`settings.developer.flagInfo.${key}`)} ${t('settings.developer.flagState', { remote: word(remoteValue(key)), value: word(getFlag(key)) })}`}
+          >
+            <Segmented<string>
+              label={key}
+              value={override === undefined ? 'auto' : String(override)}
+              onChange={(v) => {
+                const flags = { ...s.flags }
+                if (v === 'auto') delete flags[key]
+                else flags[key] = v === 'true'
+                updateSettings({ flags })
+              }}
+              options={[
+                { value: 'auto', label: t('settings.developer.flagAuto') },
+                { value: 'false', label: t('settings.developer.flagOff') },
+                { value: 'true', label: t('settings.developer.flagOn') },
+              ]}
+            />
+          </Row>
+        )
+      })}
+    </Group>
+  )
+}
 
 const action = 'press flex min-h-12 w-full items-center border-0 bg-transparent px-4 text-left text-[15px] font-medium text-fg disabled:opacity-50'
 
@@ -71,7 +109,8 @@ export function Developer({ notify }: { notify: (text: string) => void }) {
       </Group>
 
       <Group title={t('settings.developer.tools')}>
-        {desktop && (
+        {/* El inspector solo existe en builds de debug: en las publicadas no se puede abrir. */}
+        {desktop && debugBuild && (
           <button className={action} onClick={() => void import('@tauri-apps/api/core').then(({ invoke }) => invoke('open_devtools'))}>
             {t('settings.developer.devtools')}
           </button>
@@ -111,9 +150,9 @@ export function Developer({ notify }: { notify: (text: string) => void }) {
           onClick={() => {
             if (!confirmReset) return setConfirmReset(true)
             // La bienvenida ya hecha se conserva: restablecer no debe volver a mostrarla.
-            const onboarding = s.onboarding
+            const { onboarding, analyticsNoticeAt } = s
             resetSettings()
-            updateSettings({ onboarding })
+            updateSettings({ onboarding, analyticsNoticeAt })
             setConfirmReset(false)
             notify(t('settings.developer.resetDone'))
           }}
@@ -122,11 +161,7 @@ export function Developer({ notify }: { notify: (text: string) => void }) {
         </button>
       </Group>
 
-      <Group title={t('settings.developer.experiments')} note={t('settings.developer.experimentsHint')}>
-        <Row label={t('settings.developer.flagSync')} hint={t('settings.developer.flagSyncHint')} htmlFor="flag-sync">
-          <Toggle id="flag-sync" checked={!!s.flags.sync} onChange={(on) => updateSettings({ flags: { ...s.flags, sync: on } })} />
-        </Row>
-      </Group>
+      <Flags />
     </>
   )
 }

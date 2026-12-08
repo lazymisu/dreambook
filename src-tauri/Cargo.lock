@@ -943,7 +943,7 @@ dependencies = [
 
 [[package]]
 name = "dreambook"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "log",
  "objc2-av-foundation",
@@ -4360,6 +4360,7 @@ dependencies = [
  "heck",
  "http",
  "http-range",
+ "image",
  "jni 0.21.1",
  "libc",
  "log",

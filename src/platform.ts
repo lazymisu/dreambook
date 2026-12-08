@@ -13,8 +13,45 @@ export async function openExternal(url: string) {
   await openUrl(url)
 }
 
-/** Ajustes globales de la ventana de escritorio. Se llama una vez al arrancar. */
+/** Build de desarrollo (`vite`/`tauri dev`) o de escritorio con `--debug`: ahí viven el inspector y otras herramientas. */
+export const debugBuild = import.meta.env.DEV || import.meta.env.TAURI_ENV_DEBUG === 'true'
+
+const editable = (el: Element | null) => !!el?.closest('input, textarea, [contenteditable=""], [contenteditable="true"]')
+
+/** Que se sienta como una app y no como una página: sin menú del navegador, sin seleccionar toda la interfaz
+ *  y, en el escritorio publicado, sin recargar ni imprimir. Es pulido, no seguridad: en la web siempre hay DevTools. */
+function setupAppFeel() {
+  // Los menús propios (tarjetas, tableros, fondo) llaman a preventDefault por su cuenta.
+  document.addEventListener('contextmenu', (e) => {
+    const el = e.target as Element | null
+    if (editable(el)) return
+    // Sobre texto seleccionable con algo seleccionado, se deja el menú para poder copiar.
+    if (el?.closest?.('.select-text') && !getSelection()?.isCollapsed) return
+    e.preventDefault()
+  })
+
+  document.addEventListener('keydown', (e) => {
+    const mod = e.metaKey || e.ctrlKey
+    const key = e.key.toLowerCase()
+    if (mod && !e.shiftKey && !e.altKey && key === 'a' && !editable(document.activeElement)) {
+      e.preventDefault()
+      // Dentro de una nota o un código, ⌘A selecciona solo ese texto.
+      const node = getSelection()?.anchorNode
+      const scope = (node instanceof Element ? node : node?.parentElement)?.closest('.select-text')
+      if (scope) getSelection()?.selectAllChildren(scope)
+      return
+    }
+    if (!isTauri() || debugBuild) return
+    const reload = (mod && key === 'r') || e.key === 'F5'
+    const inspector = e.key === 'F12' || (mod && (e.shiftKey || e.altKey) && (key === 'i' || key === 'j' || key === 'c'))
+    const browser = mod && (key === 'p' || key === 'f' || key === 'g' || key === 'u')
+    if (reload || inspector || (browser && !editable(document.activeElement))) e.preventDefault()
+  })
+}
+
+/** Ajustes globales de la ventana (escritorio y web). Se llama una vez al arrancar. */
 export function setupPlatform() {
+  setupAppFeel()
   if (!isTauri()) return
   const root = document.documentElement
   root.classList.add('tauri')

@@ -1,3 +1,4 @@
+import { setAnalyticsEnabled } from '../analytics'
 import { t } from '../i18n'
 import { isTauri } from '../platform'
 import { updateSettings, useSettings, type Language } from '../settings'
@@ -43,6 +44,17 @@ export function General() {
       <Group>
         <Row label={t('settings.linkPreviews')} hint={t('settings.linkPreviewsHint')} htmlFor="link-previews">
           <Toggle id="link-previews" checked={s.linkPreviews} onChange={(linkPreviews) => updateSettings({ linkPreviews })} />
+        </Row>
+        <Row label={t('settings.analytics')} hint={t('settings.analyticsHint')} htmlFor="analytics">
+          <Toggle
+            id="analytics"
+            checked={s.analytics}
+            onChange={(analytics) => {
+              // Quien llega aquí ya leyó de qué se trata: cuenta como aviso visto.
+              updateSettings({ analytics, analyticsNoticeAt: s.analyticsNoticeAt ?? Date.now() })
+              setAnalyticsEnabled(analytics)
+            }}
+          />
         </Row>
       </Group>
     </>

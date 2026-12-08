@@ -1,9 +1,12 @@
 import { AnimatePresence, motion, MotionConfig } from 'motion/react'
-import { lazy, Suspense, useCallback, useEffect, useState } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
+import { analyticsActive, initAnalytics, track } from './analytics'
+import { AnalyticsNotice } from './AnalyticsNotice'
 import { BoardView } from './BoardView'
 import { finishWelcome, Welcome, welcomePending } from './Welcome'
 import { Home } from './Home'
 import { currentLang, setLanguage, t } from './i18n'
+import macIcon from './assets/icon-mac.png'
 import { closeSettings, isSettingsRoute, openSettings } from './nav'
 import { isMac, isTauri } from './platform'
 import { applyAppearance, getSettings, resolvedTheme, useSettings } from './settings'
@@ -16,7 +19,11 @@ const Settings = lazy(() => import('./SettingsView').then((m) => ({ default: m.S
 const desktop = isTauri()
 
 // El hash es #tablero o #tablero/elemento, así "atrás" cierra el detalle.
-const routeFromHash = () => location.hash.slice(1)
+const routeFromHash = () => {
+  // Hasta la v0.1, Ajustes vivía en #ajustes: una pestaña o recarga vieja sigue llegando.
+  if (/^#ajustes(\/|$)/.test(location.hash)) history.replaceState(history.state, '', location.hash.replace('#ajustes', '#settings'))
+  return location.hash.slice(1)
+}
 
 export function App() {
   const [route, setRoute] = useState(routeFromHash)
@@ -104,7 +111,25 @@ export function App() {
       .then(async ({ Menu, MenuItem, PredefinedMenuItem, Submenu }) => {
         const menu = await Menu.default()
         const [app] = await menu.items()
-        if (app instanceof Submenu)
+        if (app instanceof Submenu) {
+          // "Acerca de Dreambook" con el ícono (en desarrollo macOS mostraría una carpeta), la versión con el commit y el copyright.
+          const [about] = await app.items()
+          const icon = new Uint8Array(await (await fetch(macIcon)).arrayBuffer())
+          if (about) await app.remove(about)
+          await app.insert(
+            await PredefinedMenuItem.new({
+              item: {
+                About: {
+                  name: 'Dreambook',
+                  version: __APP_VERSION__,
+                  shortVersion: __COMMIT__,
+                  copyright: t('settings.about.copyright', { year: new Date().getFullYear() }),
+                  icon,
+                },
+              },
+            }),
+            0,
+          )
           await app.insert(
             [
               await PredefinedMenuItem.new({ item: 'Separator' }),
@@ -112,6 +137,7 @@ export function App() {
             ],
             1,
           )
+        }
         await menu.setAsAppMenu()
       })
       .catch((e) => console.error('menú de la app', e))
@@ -124,7 +150,7 @@ export function App() {
     let gone = false
     void import('@tauri-apps/api/event').then(({ listen }) =>
       listen('open-settings', () => {
-        if (!location.hash.startsWith('#ajustes')) openSettings()
+        if (!isSettingsRoute(location.hash.slice(1))) openSettings()
       }).then((un) => (gone ? un() : (off = un))),
     )
     return () => {
@@ -161,6 +187,15 @@ export function App() {
     checkOnStartup()
   }, [])
 
+  // Estadísticas: arrancan cuando están activas y ya se mostró el aviso (bienvenida o banner).
+  const opened = useRef(false)
+  useEffect(() => {
+    if (!analyticsActive()) return
+    void initAnalytics()
+    if (!opened.current) track('app_opened')
+    opened.current = true
+  }, [settings.analytics, settings.analyticsNoticeAt])
+
   const closeSettingsHere = useCallback(() => closeSettings(behind), [behind])
 
   return (
@@ -168,6 +203,7 @@ export function App() {
       {/* macOS: franja invisible para mover la ventana desde la barra de título integrada. */}
       {desktop && isMac() && <div data-tauri-drag-region className="fixed inset-x-0 top-0 z-[100] h-[var(--safe-top)]" />}
       {desktop && <UpdateBanner key={lang} />}
+      <AnalyticsNotice key={`notice-${lang}`} ready={welcome === false && typeof vault === 'string' && !settingsOpen} />
       <AnimatePresence>
         {welcome && (
           <Welcome

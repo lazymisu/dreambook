@@ -20,8 +20,18 @@ pub fn camera_status() -> &'static str {
   "unknown"
 }
 
-/// Abre el inspector web (Ajustes → Desarrollador).
+/// Abre el inspector web (Ajustes → Desarrollador). Solo existe en builds de debug: las publicadas
+/// se compilan sin la feature `devtools`, así nadie puede abrirlo con clic derecho → Inspeccionar.
 #[tauri::command]
-pub fn open_devtools(window: tauri::WebviewWindow) {
-  window.open_devtools();
+pub fn open_devtools(window: tauri::WebviewWindow) -> Result<(), String> {
+  #[cfg(debug_assertions)]
+  {
+    window.open_devtools();
+    Ok(())
+  }
+  #[cfg(not(debug_assertions))]
+  {
+    let _ = window;
+    Err("El inspector solo está disponible en builds de debug".into())
+  }
 }
