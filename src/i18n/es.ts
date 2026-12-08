@@ -263,8 +263,8 @@ export const es = {
     startupLauncher: 'Elegir vault',
     linkPreviews: 'Vistas previas de enlaces',
     linkPreviewsHint: 'Busca el título y la imagen de cada enlace que guardas. Desactívalo para que Dreambook no se conecte a esas páginas.',
-    analytics: 'Estadísticas anónimas',
-    analyticsHint: 'Cuántas veces se abre la app, qué tipos de cosas guardas y qué secciones usas, para decidir qué mejorar. Nunca tu contenido, nombres ni enlaces.',
+    analytics: 'Funciones remotas',
+    analyticsHint: 'Dreambook consulta qué funciones nuevas están activas con un id anónimo de este dispositivo. No envía tu contenido ni cómo usas la app.',
     theme: 'Tema',
     light: 'Claro',
     dark: 'Oscuro',
@@ -405,7 +405,7 @@ export const es = {
     },
   },
   analyticsNotice: {
-    text: 'Dreambook ahora envía estadísticas anónimas de uso. Nunca tu contenido.',
+    text: 'Dreambook puede activarte funciones nuevas con un id anónimo. Nunca tu contenido ni cómo usas la app.',
     settings: 'Ajustes',
     ok: 'Entendido',
   },
@@ -424,7 +424,7 @@ export const es = {
     skip: 'Ahora no',
     finish: 'Crear mi primer tablero',
     finishBoards: 'Ir a mis tableros',
-    analytics: 'Envía estadísticas anónimas de uso para ayudar a mejorar Dreambook. Nunca tu contenido.',
+    analytics: 'Puedo activarte funciones nuevas sin que actualices. Solo uso un id anónimo: no veo lo que guardas ni lo que haces.',
     hello: {
       title: 'Guarda todo lo que te inspira',
       body: 'Imágenes, GIFs, videos, sonidos, colores, código, notas y enlaces. Si se puede copiar, cabe en un tablero.',

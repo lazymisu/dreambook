@@ -21,7 +21,7 @@ export type FlagKey = keyof typeof KNOWN_FLAGS
 
 const isLocal = (key: FlagKey) => !!(KNOWN_FLAGS[key] as FlagInfo).local
 
-/** Valor que mandó PostHog para un flag (o `undefined` si no llegó, es local o no hay estadísticas). */
+/** Valor que mandó PostHog para un flag (o `undefined` si no llegó, es local o no hay funciones remotas). */
 export function remoteValue(key: FlagKey): boolean | undefined {
   if (isLocal(key)) return undefined
   const v = remoteFlag(key)

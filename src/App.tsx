@@ -1,6 +1,6 @@
 import { AnimatePresence, motion, MotionConfig } from 'motion/react'
-import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
-import { analyticsActive, initAnalytics, track } from './analytics'
+import { lazy, Suspense, useCallback, useEffect, useState } from 'react'
+import { analyticsActive, initAnalytics } from './analytics'
 import { AnalyticsNotice } from './AnalyticsNotice'
 import { BoardView } from './BoardView'
 import { finishWelcome, Welcome, welcomePending } from './Welcome'
@@ -187,13 +187,9 @@ export function App() {
     checkOnStartup()
   }, [])
 
-  // Estadísticas: arrancan cuando están activas y ya se mostró el aviso (bienvenida o banner).
-  const opened = useRef(false)
+  // Funciones remotas (flags): arrancan cuando están activas y ya se mostró el aviso (bienvenida o banner).
   useEffect(() => {
-    if (!analyticsActive()) return
-    void initAnalytics()
-    if (!opened.current) track('app_opened')
-    opened.current = true
+    if (analyticsActive()) void initAnalytics()
   }, [settings.analytics, settings.analyticsNoticeAt])
 
   const closeSettingsHere = useCallback(() => closeSettings(behind), [behind])

@@ -1,5 +1,4 @@
 import { animate, AnimatePresence, motion, useMotionValue } from 'motion/react'
-import { track } from './analytics'
 import { t } from './i18n'
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react'
 import { canCopy, canShare, copyItem, shareItem } from './actions'
@@ -22,7 +21,6 @@ import { Toast, useToast } from './Toast'
 import type { Board, Draft, Item, ItemKind } from './types'
 import { useColumns } from './useColumns'
 
-type SaveSource = 'paste' | 'upload' | 'drop' | 'spotlight' | 'camera' | 'color'
 
 type Panel = 'options' | 'rename' | 'delete' | 'move' | 'edit'
 
@@ -172,15 +170,11 @@ export function BoardView({ boardId, itemId }: { boardId: string; itemId?: strin
   }, [menuFor, fan])
 
   const save = useCallback(
-    async (drafts: Draft[], source: SaveSource) => {
+    async (drafts: Draft[]) => {
       setPanel(undefined)
       if (!drafts.length) return show({ text: t('board.nothingToSave') })
       try {
         const added = await addItems(boardId, drafts)
-        // Un evento por tipo: cuántos y de dónde vinieron, nunca qué.
-        const kinds = new Map<string, number>()
-        for (const i of added) kinds.set(i.kind, (kinds.get(i.kind) ?? 0) + 1)
-        kinds.forEach((count, kind) => track('item_saved', { kind, source, count }))
         await refresh()
         setFilter('all')
         setFresh(new Set(added.map((i) => i.id)))
@@ -205,7 +199,7 @@ export function BoardView({ boardId, itemId }: { boardId: string; itemId?: strin
     const onPaste = (e: ClipboardEvent) => {
       if (overlay || isEditable(e.target) || !e.clipboardData) return
       e.preventDefault()
-      void save(draftsFromTransfer(e.clipboardData), 'paste')
+      void save(draftsFromTransfer(e.clipboardData))
     }
     addEventListener('paste', onPaste)
     return () => removeEventListener('paste', onPaste)
@@ -228,7 +222,7 @@ export function BoardView({ boardId, itemId }: { boardId: string; itemId?: strin
   const pasteFromClipboard = async () => {
     setPanel(undefined)
     try {
-      await save(await draftsFromClipboard(), 'paste')
+      await save(await draftsFromClipboard())
     } catch {
       show({ text: t('board.clipboardDenied') })
     }
@@ -458,7 +452,7 @@ export function BoardView({ boardId, itemId }: { boardId: string; itemId?: strin
   const onFiles = (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = Array.from(e.target.files ?? [])
     e.target.value = ''
-    if (files.length) void save(files.map((f) => draftFromBlob(f, f.name)), 'upload')
+    if (files.length) void save(files.map((f) => draftFromBlob(f, f.name)))
   }
 
   const count = items?.length ?? 0
@@ -479,7 +473,7 @@ export function BoardView({ boardId, itemId }: { boardId: string; itemId?: strin
         onDrop={(e) => {
           e.preventDefault()
           setDragging(false)
-          if (!internalDrag.current) void save(draftsFromTransfer(e.dataTransfer), 'drop')
+          if (!internalDrag.current) void save(draftsFromTransfer(e.dataTransfer))
         }}
         onContextMenu={(e) => {
           if ((e.target as HTMLElement).closest('article, input, textarea, header, nav, a, button')) return
@@ -572,7 +566,7 @@ export function BoardView({ boardId, itemId }: { boardId: string; itemId?: strin
           open={fan}
           boardName={board?.name ?? ''}
           onClose={() => setFan(false)}
-          onSave={(d) => void save([d], 'spotlight')}
+          onSave={(d) => void save([d])}
           onPaste={() => void pasteFromClipboard()}
           onCamera={() => {
             // En escritorio, capture="environment" solo abre el selector de archivos: se usa la webcam en vivo.
@@ -590,7 +584,7 @@ export function BoardView({ boardId, itemId }: { boardId: string; itemId?: strin
           onCapture={(photo) => {
             setCamera(false)
             const stamp = new Date().toISOString().slice(0, 16).replace('T', ' ').replace(':', '.')
-            void save([draftFromBlob(photo, `${t('item.photo', { date: stamp })}.jpg`)], 'camera')
+            void save([draftFromBlob(photo, `${t('item.photo', { date: stamp })}.jpg`)])
           }}
         />
 
@@ -747,7 +741,7 @@ export function BoardView({ boardId, itemId }: { boardId: string; itemId?: strin
             onDelete={(i) => void remove(i)}
             onMove={(i) => void startMove(i)}
             onEdit={(i) => startEdit(i)}
-            onSaveColor={(c) => void save([{ kind: 'color', text: c }], 'color')}
+            onSaveColor={(c) => void save([{ kind: 'color', text: c }])}
           />
         )}
       </AnimatePresence>

@@ -6,8 +6,7 @@ const fake = vi.hoisted(() => ({
   capture: vi.fn(),
   register: vi.fn(),
   getFeatureFlag: vi.fn(),
-  opt_in_capturing: vi.fn(),
-  opt_out_capturing: vi.fn(),
+  reloadFeatureFlags: vi.fn(),
   flagsCallback: undefined as undefined | ((keys: string[], variants: Record<string, boolean | string>) => void),
   onFeatureFlags: vi.fn(),
 }))
@@ -29,40 +28,43 @@ beforeEach(() => {
 })
 afterEach(() => vi.unstubAllEnvs())
 
-describe('estadísticas', () => {
-  it('solo dejan pasar propiedades de la lista y valores cortos', async () => {
-    const { analytics } = await load({})
-    expect(analytics.cleanProps({ kind: 'image', source: 'paste', text: 'secreto', name: 'Mi tablero', url: 'https://x.y', value: 'x'.repeat(80) })).toEqual({ kind: 'image', source: 'paste' })
-  })
-
+describe('funciones remotas', () => {
   it('sin clave no cargan nada', async () => {
     const { analytics } = await load({})
     expect(analytics.analyticsActive()).toBe(false)
-    analytics.track('app_opened')
     await analytics.initAnalytics()
     expect(fake.init).not.toHaveBeenCalled()
   })
 
-  it('antes del aviso o con el ajuste apagado no envían nada', async () => {
+  it('antes del aviso o con el ajuste apagado no cargan nada', async () => {
     for (const opts of [{ key: 'phc_prueba', notice: false }, { key: 'phc_prueba', analytics: false }]) {
       const { analytics } = await load(opts)
-      analytics.track('app_opened')
       await analytics.initAnalytics()
       expect(fake.init).not.toHaveBeenCalled()
     }
   })
 
-  it('activas: inician en la UE, sin grabaciones ni autocaptura, y envían props limpias', async () => {
+  it('activas: inician en la UE, sin grabaciones ni autocaptura, y no envían ningún evento', async () => {
     const { analytics } = await load({ key: 'phc_prueba' })
-    analytics.track('item_saved', { kind: 'note', source: 'paste', text: 'hola' } as never)
     await analytics.initAnalytics()
     const [key, config] = fake.init.mock.calls[0]
     expect(key).toBe('phc_prueba')
-    expect(config).toMatchObject({ api_host: 'https://eu.i.posthog.com', autocapture: false, disable_session_recording: true, disable_external_dependency_loading: true })
-    expect(fake.capture).toHaveBeenCalledWith('item_saved', { kind: 'note', source: 'paste' })
-    // La URL (con ids de tableros) no sale.
-    const event = config.before_send({ event: 'x', properties: { $current_url: 'tauri://localhost/#abc', kind: 'note' } })
-    expect(event.properties).toEqual({ kind: 'note' })
+    expect(config).toMatchObject({ api_host: 'https://eu.i.posthog.com', autocapture: false, capture_pageview: false, disable_session_recording: true, disable_external_dependency_loading: true })
+    // Todo evento (también los automáticos de PostHog) se descarta antes de salir.
+    expect(config.before_send({ event: '$opt_in', properties: {} })).toBeNull()
+    expect(config.before_send({ event: 'item_saved', properties: { kind: 'note' } })).toBeNull()
+    expect(fake.capture).not.toHaveBeenCalled()
+    expect(fake.register).not.toHaveBeenCalled()
+    expect('track' in analytics).toBe(false)
+  })
+
+  it('al volver a activarlas piden los flags de nuevo', async () => {
+    const { analytics } = await load({ key: 'phc_prueba' })
+    await analytics.initAnalytics()
+    analytics.setAnalyticsEnabled(false)
+    analytics.setAnalyticsEnabled(true)
+    expect(fake.init).toHaveBeenCalledTimes(1)
+    expect(fake.reloadFeatureFlags).toHaveBeenCalled()
   })
 })
 
@@ -77,14 +79,13 @@ describe('flags', () => {
     expect(flags.getFlag('hide-appearance')).toBe(false)
   })
 
-  it('usan el valor de PostHog y lo olvidan al apagar las estadísticas', async () => {
+  it('usan el valor de PostHog y lo olvidan al apagar las funciones remotas', async () => {
     const { analytics, flags } = await load({ key: 'phc_prueba' })
     await analytics.initAnalytics()
     fake.flagsCallback?.(['developer', 'hide-appearance'], { developer: true, 'hide-appearance': true })
     expect(flags.getFlag('developer')).toBe(true)
     expect(flags.getFlag('hide-appearance')).toBe(true)
     analytics.setAnalyticsEnabled(false)
-    expect(fake.opt_out_capturing).toHaveBeenCalled()
     expect(flags.getFlag('developer')).toBe(false)
   })
 

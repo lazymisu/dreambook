@@ -1,4 +1,4 @@
-// Aviso único de estadísticas para quien ya usaba Dreambook antes de que existieran. Hasta que se muestra
+// Aviso único de funciones remotas para quien ya usaba Dreambook antes de que existieran. Hasta que se muestra
 // no se envía nada; quien llega nuevo lo lee en la bienvenida.
 import { AnimatePresence, motion } from 'motion/react'
 import { analyticsConfigured } from './analytics'

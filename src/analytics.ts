@@ -1,9 +1,7 @@
-// Estadísticas anónimas y flags remotos con PostHog (nube UE). Nunca se envía contenido: solo nombres de
-// evento y unas pocas propiedades de una lista cerrada (tipo, origen, sección…). Sin clave (builds locales,
-// forks), con el ajuste apagado o antes de mostrar el aviso, no se carga nada ni sale nada a la red.
-// La lista de eventos está en SECURITY.md ("Qué datos se envían"): si agregas uno, súmalo ahí.
+// Funciones remotas: feature flags con PostHog (nube UE). No se envían eventos: lo único que sale es el id
+// anónimo del dispositivo para pedir los flags. Sin clave (builds locales, forks), con el ajuste apagado o
+// antes de mostrar el aviso, no se carga nada ni sale nada a la red. Decisión en SECURITY.md.
 import type { PostHog } from 'posthog-js'
-import { isMac, isTauri } from './platform'
 import { getSettings } from './settings'
 
 const KEY = import.meta.env.VITE_POSTHOG_KEY as string | undefined
@@ -11,34 +9,8 @@ const HOST = 'https://eu.i.posthog.com'
 const DEVICE_KEY = 'dreambook:device'
 const FLAGS_KEY = 'dreambook:flags'
 
-export type EventName =
-  | 'app_opened'
-  | 'board_created'
-  | 'item_saved'
-  | 'settings_opened'
-  | 'settings_section'
-  | 'appearance_changed'
-  | 'welcome_completed'
-
-/** Las únicas propiedades que pueden salir. Todo lo demás se descarta. */
-const ALLOWED = ['kind', 'source', 'section', 'setting', 'value', 'count'] as const
-export type EventProps = Partial<Record<(typeof ALLOWED)[number], string | number | boolean>>
-
-/** Deja solo propiedades permitidas y valores cortos (un tipo, no un texto). */
-export function cleanProps(props: Record<string, unknown> = {}): EventProps {
-  const out: EventProps = {}
-  for (const key of ALLOWED) {
-    const v = props[key]
-    if (typeof v === 'number' || typeof v === 'boolean') out[key] = v
-    else if (typeof v === 'string' && v.length <= 40) out[key] = v
-  }
-  return out
-}
-
-
 let ph: PostHog | undefined
 let loading: Promise<void> | undefined
-const queue: [EventName, EventProps][] = []
 const flagListeners = new Set<() => void>()
 let remote: Record<string, boolean | string> = readJson(FLAGS_KEY) ?? {}
 
@@ -73,13 +45,11 @@ export function analyticsActive() {
   return !!KEY && s.analytics && !!s.analyticsNoticeAt
 }
 
-const platform = () => (isTauri() ? (isMac() ? 'mac' : /Win/.test(navigator.userAgent) ? 'windows' : 'linux') : 'web')
-
-/** Carga PostHog si corresponde. Se puede llamar varias veces (al arrancar y al activar el ajuste). */
+/** Carga PostHog si corresponde. Se puede llamar varias veces (al arrancar y al activar el ajuste): si ya está, vuelve a pedir los flags. */
 export function initAnalytics(): Promise<void> {
   if (!analyticsActive()) return Promise.resolve()
   if (ph) {
-    ph.opt_in_capturing()
+    ph.reloadFeatureFlags()
     return Promise.resolve()
   }
   loading ??= import('posthog-js')
@@ -95,6 +65,7 @@ export function initAnalytics(): Promise<void> {
         capture_exceptions: false,
         capture_heatmaps: false,
         capture_dead_clicks: false,
+        capture_performance: false,
         rageclick: false,
         disable_session_recording: true,
         disable_surveys: true,
@@ -105,15 +76,9 @@ export function initAnalytics(): Promise<void> {
         save_referrer: false,
         save_campaign_params: false,
         mask_personal_data_properties: true,
-        // Ni la URL (lleva ids de tableros) ni el referente salen del equipo.
-        before_send: (event) => {
-          if (!event) return null
-          for (const p of ['$current_url', '$pathname', '$host', '$referrer', '$referring_domain', '$initial_current_url', '$initial_pathname', '$initial_referrer', '$initial_referring_domain', '$title'])
-            delete event.properties[p]
-          return event
-        },
+        // Solo flags: ningún evento sale del equipo (ni siquiera los automáticos como $opt_in).
+        before_send: () => null,
       })
-      posthog.register({ platform: platform(), version: __APP_VERSION__ })
       posthog.onFeatureFlags((_keys, variants) => {
         remote = { ...variants }
         try {
@@ -124,20 +89,17 @@ export function initAnalytics(): Promise<void> {
         flagListeners.forEach((l) => l())
       })
       ph = posthog
-      for (const [name, props] of queue.splice(0)) posthog.capture(name, props)
     })
     .catch((e) => {
       loading = undefined
-      console.error('analítica', e)
+      console.error('funciones remotas', e)
     })
   return loading
 }
 
-/** Apaga o prende las estadísticas. Al apagar se olvidan los flags remotos: vuelve todo a lo predeterminado. */
+/** Apaga o prende las funciones remotas. Al apagar se olvidan los flags remotos: vuelve todo a lo predeterminado. */
 export function setAnalyticsEnabled(on: boolean) {
   if (on) return void initAnalytics()
-  queue.length = 0
-  ph?.opt_out_capturing()
   remote = {}
   try {
     localStorage.removeItem(FLAGS_KEY)
@@ -145,17 +107,6 @@ export function setAnalyticsEnabled(on: boolean) {
     // Nada que borrar.
   }
   flagListeners.forEach((l) => l())
-}
-
-/** Registra un evento. No hace nada si las estadísticas no están activas. */
-export function track(name: EventName, props?: EventProps) {
-  if (!analyticsActive()) return
-  const clean = cleanProps(props)
-  if (ph) ph.capture(name, clean)
-  else {
-    if (queue.length < 50) queue.push([name, clean])
-    void initAnalytics()
-  }
 }
 
 /** Valor remoto de un flag (o `undefined`): el último que llegó, guardado para no parpadear al abrir. */

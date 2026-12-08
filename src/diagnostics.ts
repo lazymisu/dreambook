@@ -66,7 +66,7 @@ export async function collectDiagnostics(): Promise<Diagnostics> {
     online: navigator.onLine,
     flags: flags.join(', '),
     device: deviceId(),
-    analytics: s.analytics,
+    remoteFeatures: s.analytics,
     ...(await vault()),
     ...(await data()),
   }

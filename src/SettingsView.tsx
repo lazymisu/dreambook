@@ -6,7 +6,6 @@ import { t } from './i18n'
 import { IconBack, IconBug, IconChevronRight, IconClose, IconCode, IconFolder, IconGear, IconInfo, IconKeyboard, IconPalette, IconShield, IconSync } from './icons'
 import { ease } from './ItemCard'
 import { openSettings } from './nav'
-import { track } from './analytics'
 import { useFlag, useIsDeveloper } from './flags'
 import { About } from './settings/About'
 import { Appearance } from './settings/Appearance'
@@ -60,11 +59,6 @@ export function Settings({ section, vault, onClose, onLeaveVault }: Props) {
   const known = entries.find((e) => e.id === section)?.id
   // En escritorio siempre hay una sección a la vista; en el celular, sin sección se ve la lista.
   const current: SectionId | undefined = known ?? (desktop ? 'general' : undefined)
-
-  useEffect(() => track('settings_opened'), [])
-  useEffect(() => {
-    if (current) track('settings_section', { section: current })
-  }, [current])
 
   // En escritorio cambiar de sección no suma pasos al historial: "atrás" cierra Ajustes de una vez.
   const go = (id: SectionId) => openSettings(id, desktop)

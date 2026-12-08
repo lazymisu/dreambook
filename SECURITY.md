@@ -10,20 +10,10 @@ Tus tableros y todo lo que guardas se quedan en tu equipo (en el navegador o en 
 
 - **Vistas previas de enlaces** (título e imagen de una página que guardaste). Se apagan en Ajustes → General.
 - **Buscar actualizaciones** (app de escritorio, desde GitHub Releases). Se apaga en Ajustes → Acerca de.
-- **Estadísticas anónimas de uso** con [PostHog](https://posthog.com) en la UE. Se apagan en Ajustes → General, y no se envía nada antes de que la app te lo avise. Cada dispositivo tiene un id aleatorio que no te identifica; no se guarda la IP ni la URL de la página. Los únicos eventos son:
-
-| Evento | Propiedades |
-|---|---|
-| `app_opened` | plataforma y versión (van en todos los eventos) |
-| `board_created` | — |
-| `item_saved` | tipo (imagen, nota…), origen (`paste`, `drop`, `upload`, `camera`, `spotlight`, `color`) y cantidad |
-| `settings_opened` | — |
-| `settings_section` | sección |
-| `appearance_changed` | qué ajuste y su valor (p. ej. tema = oscuro) |
-| `welcome_completed` | cantidad de pasos |
+- **Funciones remotas** (feature flags) con [PostHog](https://posthog.com) en la UE: la app pregunta qué funciones nuevas están activas para este dispositivo. Lo único que sale es un id aleatorio del dispositivo, que no te identifica; **no se envía ningún evento** ni se registra cómo usas la app, y no se guarda la IP. Se apagan en Ajustes → General, y no se envía nada antes de que la app te lo avise.
 
 Nunca se envía el contenido que guardas, nombres de tableros, enlaces ni rutas de archivos.
 
 ---
 
-*English:* if you find a security issue, please don't open a public issue. Report it privately via [Security → Report a vulnerability](https://github.com/lazymisu/dreambook/security/advisories/new). Only the latest release receives fixes. Dreambook only sends anonymous usage statistics (event names like `app_opened`, never your content), which you can turn off in Settings → General.
+*English:* if you find a security issue, please don't open a public issue. Report it privately via [Security → Report a vulnerability](https://github.com/lazymisu/dreambook/security/advisories/new). Only the latest release receives fixes. Besides link previews and update checks, Dreambook only asks PostHog (EU) which remote features are on, using a random device id. No usage events and never your content are sent; you can turn it off in Settings → General.
