@@ -7,7 +7,6 @@ import { finishWelcome, Welcome, welcomePending } from './Welcome'
 import { Home } from './Home'
 import { currentLang, setLanguage, t } from './i18n'
 import macIcon from './assets/icon-mac.png'
-import { REPO } from './diagnostics'
 import { closeSettings, isSettingsRoute, openSettings } from './nav'
 import { isMac, isTauri } from './platform'
 import { applyAppearance, getSettings, resolvedTheme, useSettings } from './settings'
@@ -113,7 +112,7 @@ export function App() {
         const menu = await Menu.default()
         const [app] = await menu.items()
         if (app instanceof Submenu) {
-          // "Acerca de Dreambook" con el ícono (en desarrollo macOS mostraría una carpeta) y lo mismo que Ajustes → Acerca de.
+          // "Acerca de Dreambook" con el ícono (en desarrollo macOS mostraría una carpeta), la versión con el commit y el copyright.
           const [about] = await app.items()
           const icon = new Uint8Array(await (await fetch(macIcon)).arrayBuffer())
           if (about) await app.remove(about)
@@ -125,7 +124,6 @@ export function App() {
                   version: __APP_VERSION__,
                   shortVersion: __COMMIT__,
                   copyright: t('settings.about.copyright', { year: new Date().getFullYear() }),
-                  credits: `${t('settings.about.tagline')}\n\n${t('settings.about.madeBy')} @lazymisu\n${REPO.replace('https://', '')}`,
                   icon,
                 },
               },
