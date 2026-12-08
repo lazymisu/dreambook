@@ -1,13 +1,8 @@
 import { motion } from 'motion/react'
 import { t } from '../i18n'
-import { track } from '../analytics'
 import { ACCENTS, updateSettings, useSettings, type Settings, type Theme } from '../settings'
 
-/** Cambia un ajuste de apariencia y lo registra (sirve para medir el flag hide-appearance). */
-const change = (patch: Partial<Settings>) => {
-  updateSettings(patch)
-  for (const [setting, value] of Object.entries(patch)) track('appearance_changed', { setting, value: String(value) })
-}
+const change = (patch: Partial<Settings>) => updateSettings(patch)
 import { Group, Row, SectionTitle, Segmented, Toggle } from './ui'
 
 // Colores fijos de cada tema para las miniaturas (no dependen del tema actual).

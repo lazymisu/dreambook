@@ -263,8 +263,8 @@ export const en: typeof es = {
     startupLauncher: 'Choose vault',
     linkPreviews: 'Link previews',
     linkPreviewsHint: 'Fetches the title and image of each link you save. Turn it off so Dreambook never connects to those pages.',
-    analytics: 'Anonymous statistics',
-    analyticsHint: 'How often the app opens, what kinds of things you save and which sections you use, to decide what to improve. Never your content, names or links.',
+    analytics: 'Remote features',
+    analyticsHint: 'Dreambook checks which new features are on using an anonymous id for this device. It never sends your content or how you use the app.',
     theme: 'Theme',
     light: 'Light',
     dark: 'Dark',
@@ -405,7 +405,7 @@ export const en: typeof es = {
     },
   },
   analyticsNotice: {
-    text: 'Dreambook now sends anonymous usage statistics. Never your content.',
+    text: 'Dreambook can turn on new features using an anonymous id. Never your content or how you use the app.',
     settings: 'Settings',
     ok: 'Got it',
   },
@@ -424,7 +424,7 @@ export const en: typeof es = {
     skip: 'Not now',
     finish: 'Create my first board',
     finishBoards: 'Go to my boards',
-    analytics: 'Send anonymous usage statistics to help improve Dreambook. Never your content.',
+    analytics: "I can turn on new features without an update. I only use an anonymous id: I don't see what you save or what you do.",
     hello: {
       title: 'Save everything that inspires you',
       body: 'Images, GIFs, videos, sounds, colors, code, notes and links. If you can copy it, it fits on a board.',

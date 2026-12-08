@@ -1,9 +1,9 @@
 // Bienvenida guiada del primer arranque: deja todo listo paso a paso (carpeta, permisos, apariencia)
-// y termina con el aviso de estadísticas, al pie del último paso. Escritorio y web tienen pasos distintos. El progreso se guarda,
+// y termina con el aviso de funciones remotas, al pie del último paso. Escritorio y web tienen pasos distintos. El progreso se guarda,
 // así que si se cierra la app retoma donde quedó.
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
 import { useEffect, useState, type ReactNode } from 'react'
-import { analyticsConfigured, track } from './analytics'
+import { analyticsConfigured } from './analytics'
 import { useFlag } from './flags'
 import { t } from './i18n'
 import { IconBack } from './icons'
@@ -82,11 +82,10 @@ export function Welcome({ vault, onVault, onDone }: Props) {
     setIndex(to)
   }
   const settings = useSettings()
-  // Al terminar, el aviso de estadísticas ya se leyó (está en el último paso).
+  // Al terminar, el aviso de funciones remotas ya se leyó (está en el último paso).
   const finish = () => {
     updateSettings({ analyticsNoticeAt: getSettings().analyticsNoticeAt ?? Date.now() })
     finishWelcome()
-    track('welcome_completed', { count: steps.length })
     onDone()
   }
   const next = () => {

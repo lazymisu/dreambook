@@ -199,7 +199,7 @@ Verificación:
 ## v0.2.0 — Feature flags y pulido de app ✅ Hecha
 
 - **Feature flags con PostHog** (nube UE): interruptores on/off con clave en inglés, en `src/analytics.ts` y `src/flags.ts`, lista en `KNOWN_FLAGS`, overrides locales en Desarrollador. Guía en `docs/flags.md`.
-- **Estadísticas anónimas** activas con aviso (bienvenida o banner único) y un interruptor en Ajustes → General. Eventos en `SECURITY.md`.
+- **Estadísticas anónimas** activas con aviso (bienvenida o banner único) y un interruptor en Ajustes → General. Eventos en `SECURITY.md`. *(Dic 2026: se quitaron los eventos; PostHog queda solo para flags, como "Funciones remotas".)*
 - **Desarrollador** solo con el flag `developer` (apuntado a los ids de tus dispositivos) o en builds de desarrollo. El id anónimo está en Acerca de.
 - **Primer flag**: `hide-appearance` (oculta Apariencia en Ajustes y en la bienvenida).
 - **Se siente como app**: sin "Inspeccionar" (DevTools solo en debug), sin menú del navegador ni seleccionar toda la interfaz, sin recargar con ⌘R en las versiones publicadas, CSP en Tauri y en Vercel (`vercel.json`).
