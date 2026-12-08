@@ -12,13 +12,13 @@ const DEVICE_KEY = 'dreambook:device'
 const FLAGS_KEY = 'dreambook:flags'
 
 export type EventName =
-  | 'app_abierta'
-  | 'tablero_creado'
-  | 'elemento_guardado'
-  | 'ajustes_abiertos'
-  | 'ajustes_seccion'
-  | 'apariencia_cambiada'
-  | 'bienvenida_completada'
+  | 'app_opened'
+  | 'board_created'
+  | 'item_saved'
+  | 'settings_opened'
+  | 'settings_section'
+  | 'appearance_changed'
+  | 'welcome_completed'
 
 /** Las únicas propiedades que pueden salir. Todo lo demás se descarta. */
 const ALLOWED = ['kind', 'source', 'section', 'setting', 'value', 'count'] as const
@@ -35,15 +35,12 @@ export function cleanProps(props: Record<string, unknown> = {}): EventProps {
   return out
 }
 
-export type FlagValue = boolean | string
 
 let ph: PostHog | undefined
 let loading: Promise<void> | undefined
 const queue: [EventName, EventProps][] = []
 const flagListeners = new Set<() => void>()
-/** Flags que la interfaz está usando: al llegar valores nuevos se vuelve a marcar su exposición. */
-const watched = new Set<string>()
-let remote: Record<string, FlagValue> = readJson(FLAGS_KEY) ?? {}
+let remote: Record<string, boolean | string> = readJson(FLAGS_KEY) ?? {}
 
 function readJson<T>(key: string): T | undefined {
   try {
@@ -116,7 +113,7 @@ export function initAnalytics(): Promise<void> {
           return event
         },
       })
-      posthog.register({ plataforma: platform(), version: __APP_VERSION__ })
+      posthog.register({ platform: platform(), version: __APP_VERSION__ })
       posthog.onFeatureFlags((_keys, variants) => {
         remote = { ...variants }
         try {
@@ -125,7 +122,6 @@ export function initAnalytics(): Promise<void> {
           // Sin almacenamiento: valen solo para esta sesión.
         }
         flagListeners.forEach((l) => l())
-        watched.forEach((k) => posthog.getFeatureFlag(k))
       })
       ph = posthog
       for (const [name, props] of queue.splice(0)) posthog.capture(name, props)
@@ -163,15 +159,9 @@ export function track(name: EventName, props?: EventProps) {
 }
 
 /** Valor remoto de un flag (o `undefined`): el último que llegó, guardado para no parpadear al abrir. */
-export function remoteFlag(key: string): FlagValue | undefined {
+export function remoteFlag(key: string): boolean | string | undefined {
   if (!analyticsActive()) return undefined
   return remote[key]
-}
-
-/** PostHog registra `$feature_flag_called` (lo que usan los experimentos) al leer el flag con su SDK. */
-export function reportExposure(key: string) {
-  watched.add(key)
-  if (analyticsActive()) ph?.getFeatureFlag(key)
 }
 
 export function subscribeFlags(listener: () => void) {

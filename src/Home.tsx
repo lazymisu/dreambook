@@ -84,7 +84,7 @@ export function Home({ vault, onLeaveVault }: Props) {
         <Onboarding
           onCreate={async (n) => {
             const board = await createBoard(n)
-            track('tablero_creado')
+            track('board_created')
             location.hash = board.id
           }}
         />
@@ -155,19 +155,28 @@ export function Home({ vault, onLeaveVault }: Props) {
           const lifted = press.lifted(b.id)
           const dragging = press.dragId === b.id
           return (
-            <motion.a
+            // Un div y no un <a href>: mantener presionado un enlace abre la vista previa del navegador
+            // (Firefox, Safari y el WebView de macOS) encima del halo.
+            <motion.div
               key={b.id}
-              href={`#${b.id}`}
+              role="link"
+              tabIndex={0}
+              aria-label={b.name}
               data-card={b.id}
               draggable={false}
               layout={dragging ? false : 'position'}
               initial={{ opacity: 0, y: 16 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.32, ease, delay: 0.04 + i * 0.03, layout: { type: 'spring', duration: 0.35, bounce: 0.15 } }}
-              className="group relative flex select-none flex-col gap-2.5 text-fg no-underline [-webkit-touch-callout:none]"
+              className="group relative flex cursor-pointer select-none flex-col gap-2.5 rounded-3xl text-fg outline-none focus-visible:ring-2 focus-visible:ring-accent [-webkit-touch-callout:none]"
               style={{ zIndex: lifted ? 50 : undefined }}
               onPointerDown={press.pressStart(b)}
-              onClick={(e) => press.consumeClick() && e.preventDefault()}
+              onClick={() => {
+                if (!press.consumeClick()) location.hash = b.id
+              }}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' && e.target === e.currentTarget) location.hash = b.id
+              }}
               onContextMenu={(e) => {
                 e.preventDefault()
                 // En el celular el clic largo ya abre el halo.
@@ -190,7 +199,7 @@ export function Home({ vault, onLeaveVault }: Props) {
                   <div className="mt-0.5 text-[13px] text-muted">{t('common.references', { count: b.count })}</div>
                 </div>
               </motion.div>
-            </motion.a>
+            </motion.div>
           )
         })}
       </div>
@@ -261,7 +270,7 @@ export function Home({ vault, onLeaveVault }: Props) {
             e.preventDefault()
             if (!name.trim()) return
             const board = await createBoard(name.trim())
-            track('tablero_creado')
+            track('board_created')
             setName('')
             setCreating(false)
             location.hash = board.id

@@ -27,7 +27,7 @@ export interface Settings {
   /** Cuándo se mostró el aviso de estadísticas (bienvenida o banner). */
   analyticsNoticeAt?: number
   /** Overrides locales de feature flags (sección Desarrollador); ver flags.ts. */
-  flags: Record<string, boolean | string>
+  flags: Record<string, boolean>
 }
 
 export const ACCENTS: Accent[] = ['violeta', 'azul', 'verde', 'ambar', 'rosa']
@@ -59,7 +59,7 @@ export function parseSettings(raw: string | null | undefined): Settings {
   } catch {
     // JSON inválido: se ignora.
   }
-  return { ...DEFAULTS, ...saved, onboarding: { ...DEFAULTS.onboarding, ...saved.onboarding }, flags: { ...saved.flags } }
+  return { ...DEFAULTS, ...saved, onboarding: { ...DEFAULTS.onboarding, ...saved.onboarding }, flags: Object.fromEntries(Object.entries(saved.flags ?? {}).filter(([, v]) => typeof v === 'boolean')) }
 }
 
 const read = () => {

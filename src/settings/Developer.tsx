@@ -3,25 +3,23 @@ import { collectDiagnostics, diagnosticsText, type Diagnostics } from '../diagno
 import { t } from '../i18n'
 import { debugBuild, isTauri } from '../platform'
 import { resetSettings, updateSettings, useSettings } from '../settings'
-import { remoteFlag } from '../analytics'
-import { getFlag, KNOWN_FLAGS, type FlagKey } from '../flags'
+import { getFlag, KNOWN_FLAGS, remoteValue, type FlagKey } from '../flags'
 import { Group, Row, rowButton, SectionTitle, Segmented } from './ui'
 
-/** Cada flag conocido con su valor de PostHog y un override local para probar variantes. */
+/** Cada flag conocido con su valor de PostHog y un override local para prenderlo o apagarlo en este dispositivo. */
 function Flags() {
   const s = useSettings()
+  const word = (v: boolean | undefined) => (v === undefined ? '–' : v ? t('settings.developer.flagOn') : t('settings.developer.flagOff'))
   return (
     <Group title={t('settings.developer.flags')} note={t('settings.developer.flagsHint')}>
       {(Object.keys(KNOWN_FLAGS) as FlagKey[]).map((key) => {
-        const info = KNOWN_FLAGS[key]
         const override = s.flags[key]
-        const remote = 'local' in info ? undefined : remoteFlag(key)
         return (
           <Row
             key={key}
             stack
             label={<span className="font-mono text-[14px]">{key}</span>}
-            hint={`${info.description} (${remote === undefined ? '–' : String(remote)} → ${String(getFlag(key))})`}
+            hint={`${t(`settings.developer.flagInfo.${key}`)} ${t('settings.developer.flagState', { remote: word(remoteValue(key)), value: word(getFlag(key)) })}`}
           >
             <Segmented<string>
               label={key}
@@ -29,10 +27,14 @@ function Flags() {
               onChange={(v) => {
                 const flags = { ...s.flags }
                 if (v === 'auto') delete flags[key]
-                else flags[key] = v === 'true' ? true : v === 'false' ? false : v
+                else flags[key] = v === 'true'
                 updateSettings({ flags })
               }}
-              options={[{ value: 'auto', label: t('settings.developer.flagAuto') }, ...info.values.map((v) => ({ value: String(v), label: String(v) }))]}
+              options={[
+                { value: 'auto', label: t('settings.developer.flagAuto') },
+                { value: 'false', label: t('settings.developer.flagOff') },
+                { value: 'true', label: t('settings.developer.flagOn') },
+              ]}
             />
           </Row>
         )

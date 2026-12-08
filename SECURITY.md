@@ -14,17 +14,16 @@ Tus tableros y todo lo que guardas se quedan en tu equipo (en el navegador o en 
 
 | Evento | Propiedades |
 |---|---|
-| `app_abierta` | plataforma y versión (van en todos los eventos) |
-| `tablero_creado` | — |
-| `elemento_guardado` | tipo (imagen, nota…), origen (pegar, soltar, subir, cámara, spotlight, color) y cantidad |
-| `ajustes_abiertos` | — |
-| `ajustes_seccion` | sección |
-| `apariencia_cambiada` | qué ajuste y su valor (p. ej. tema = oscuro) |
-| `bienvenida_completada` | cantidad de pasos |
-| `$feature_flag_called` | qué variante de un experimento te tocó |
+| `app_opened` | plataforma y versión (van en todos los eventos) |
+| `board_created` | — |
+| `item_saved` | tipo (imagen, nota…), origen (`paste`, `drop`, `upload`, `camera`, `spotlight`, `color`) y cantidad |
+| `settings_opened` | — |
+| `settings_section` | sección |
+| `appearance_changed` | qué ajuste y su valor (p. ej. tema = oscuro) |
+| `welcome_completed` | cantidad de pasos |
 
 Nunca se envía el contenido que guardas, nombres de tableros, enlaces ni rutas de archivos.
 
 ---
 
-*English:* if you find a security issue, please don't open a public issue. Report it privately via [Security → Report a vulnerability](https://github.com/lazymisu/dreambook/security/advisories/new). Only the latest release receives fixes. Dreambook only sends anonymous usage statistics (event names like `app_abierta`, never your content), which you can turn off in Settings → General.
+*English:* if you find a security issue, please don't open a public issue. Report it privately via [Security → Report a vulnerability](https://github.com/lazymisu/dreambook/security/advisories/new). Only the latest release receives fixes. Dreambook only sends anonymous usage statistics (event names like `app_opened`, never your content), which you can turn off in Settings → General.

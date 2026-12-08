@@ -1,6 +1,6 @@
-# Feature flags y experimentos (PostHog)
+# Feature flags y estadísticas (PostHog)
 
-Dreambook usa [PostHog](https://eu.posthog.com) (nube de la UE) para tres cosas: estadísticas anónimas de uso, feature flags y experimentos A/B. El código vive en `src/analytics.ts` (carga, eventos, privacidad) y `src/flags.ts` (lista de flags y hooks).
+Dreambook usa [PostHog](https://eu.posthog.com) (nube de la UE) para dos cosas: estadísticas anónimas de uso y feature flags (interruptores que prendes o apagas a demanda, sin publicar una versión). No usamos experimentos A/B. El código vive en `src/analytics.ts` (carga, eventos, privacidad) y `src/flags.ts` (lista de flags y hooks).
 
 ## Configuración (una vez)
 
@@ -19,8 +19,6 @@ Para comprobar que llega: en Network deben verse `eu.i.posthog.com/flags` y `/e/
 curl -s 'https://eu.i.posthog.com/flags/?v=2' -H 'Content-Type: application/json' -d '{"api_key":"phc_…","distinct_id":"<id de Acerca de>"}'
 ```
 
-Un experimento tiene que crearse en **Experiments** (no como flag suelto) y estar lanzado; si no, `/flags` responde `has_experiment: false`.
-
 Sin la clave, todo es un no-op: los builds locales y los forks no envían nada.
 
 ## Privacidad
@@ -32,24 +30,24 @@ Sin la clave, todo es un no-op: los builds locales y los forks no envían nada.
 
 ## Agregar un flag
 
-1. Regístralo en `KNOWN_FLAGS` (`src/flags.ts`): clave en `kebab-case`, sus valores (el **primero es el predeterminado**) y una descripción. Así aparece en Ajustes → Desarrollador.
-2. Úsalo con `useFlag('clave')` en componentes o `getFlag('clave')` fuera de React.
-3. Créalo en PostHog con la misma clave.
+Todos los flags son **on/off** (booleanos) y su clave va en inglés, `kebab-case`.
 
-Orden de resolución: override local (Desarrollador) → valor de PostHog (se guarda para no parpadear al abrir) → predeterminado. Sin estadísticas, siempre el predeterminado.
+1. Regístralo en `KNOWN_FLAGS` (`src/flags.ts`). Si solo se prende a mano en Desarrollador, márcalo `local: true`.
+2. Describe qué hace en `settings.developer.flagInfo` de `src/i18n/es.ts` y `en.ts` (así aparece en Ajustes → Desarrollador).
+3. Úsalo con `useFlag('clave')` en componentes o `getFlag('clave')` fuera de React.
+4. Créalo en PostHog → *Feature flags* con la misma clave, sin variantes (*Release toggle*). Para prenderlo a todos: condición sin filtros al 100 %. Para apagarlo: desactiva el flag.
 
-## Experimentos A/B
+Orden de resolución: override local (Desarrollador) → valor de PostHog (se guarda para no parpadear al abrir) → apagado. Sin estadísticas (o antes de que la persona vea el aviso), siempre apagado: por eso un flag no cambia la primera bienvenida.
 
-1. En el código: flag con valores `['control', 'test']` y la variante nueva detrás de `useFlag(...) === 'test'`. `useFlag` marca la exposición (`$feature_flag_called`), que es lo que PostHog usa para repartir y medir.
-2. En PostHog → *Experiments* → *New experiment*, con la misma clave de flag, 50/50, y una métrica (un evento de la lista).
-3. Para ver una variante sin esperar al reparto: Ajustes → Desarrollador → Flags y experimentos → elige `test`.
-4. Al cerrar: deja la variante ganadora en el código, borra el flag de `KNOWN_FLAGS` y archívalo en PostHog.
+### Flags actuales
 
-### En curso
+| Flag | Qué hace |
+|---|---|
+| `developer` | Muestra la sección Desarrollador (condición *distinct ID* = tus dispositivos). |
+| `hide-appearance` | Oculta Apariencia en Ajustes y su paso en la bienvenida. |
+| `sync` | Vista previa de Sincronización (Fase 4). Solo local. |
 
-| Flag | Qué prueba | Métricas sugeridas |
-|---|---|---|
-| `ajustes-sin-apariencia` | En `test`, Ajustes no muestra la sección Apariencia (la bienvenida sí la tiene). | `ajustes_seccion`, `apariencia_cambiada`, retención (`app_abierta`) |
+Para borrar un flag: quítalo de `KNOWN_FLAGS` y de los textos, deja el comportamiento que quedó en el código y archívalo en PostHog.
 
 ## Sección Desarrollador
 

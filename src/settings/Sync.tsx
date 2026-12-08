@@ -2,7 +2,7 @@ import { t } from '../i18n'
 import { IconSync } from '../icons'
 import { SectionTitle } from './ui'
 
-/** Sección de muestra para la Fase 4 (sincronización). Solo se ve con el experimento activado. */
+/** Sección de muestra para la Fase 4 (sincronización). Solo se ve con el flag `sync`. */
 export function Sync() {
   return (
     <>

@@ -342,9 +342,17 @@ export const es = {
       resetSettings: 'Restablecer ajustes',
       resetConfirm: '¿Seguro? Toca otra vez',
       resetDone: 'Ajustes restablecidos',
-      flags: 'Flags y experimentos',
-      flagsHint: 'Auto usa el valor de PostHog (entre paréntesis). Elegir otro lo fuerza solo en este dispositivo.',
+      flags: 'Feature flags',
+      flagsHint: 'Auto usa el valor de PostHog. Prendido o Apagado lo fuerza solo en este dispositivo.',
       flagAuto: 'Auto',
+      flagOn: 'Prendido',
+      flagOff: 'Apagado',
+      flagState: '(PostHog: {{remote}} → ahora: {{value}})',
+      flagInfo: {
+        developer: 'Muestra la sección Desarrollador. En PostHog, solo para los ids de tus dispositivos.',
+        'hide-appearance': 'Oculta la sección Apariencia en Ajustes y su paso en la bienvenida.',
+        sync: 'Vista previa de la sección Sincronización (Fase 4). Solo local.',
+      },
       exported: 'Diagnóstico exportado',
     },
     report: {
@@ -378,6 +386,7 @@ export const es = {
     about: {
       tagline: 'Guarda todo lo que te inspira.',
       version: 'Versión {{version}}',
+      copyright: '© {{year}} lazymisu',
       madeBy: 'Hecho por',
       deviceId: 'ID anónimo de este dispositivo',
       deviceIdHint: 'No dice quién eres. Sirve si reportas un problema.',
@@ -465,18 +474,6 @@ export const es = {
     look: {
       title: 'A tu gusto',
       body: 'Elige el tema y el color de acento. Puedes cambiarlos cuando quieras en Ajustes.',
-    },
-    practice: {
-      title: 'Así se guarda',
-      body: 'Copia algo —una imagen, un color, un enlace— y pégalo aquí para ver cómo se guarda.',
-      zone: 'Pega aquí con {{keys}}',
-      zoneTouch: 'Toca para pegar',
-      again: 'Prueba con otra cosa',
-      nothing: 'No encontré nada que guardar. Prueba con otra cosa.',
-      tips: 'También puedes',
-      tipDrop: 'soltar archivos',
-      tipAdd: 'escribir con {{keys}}',
-      tipHold: 'mantener presionado para ordenar',
     },
   },
   errors: {

@@ -342,9 +342,17 @@ export const en: typeof es = {
       resetSettings: 'Reset settings',
       resetConfirm: 'Sure? Tap again',
       resetDone: 'Settings reset',
-      flags: 'Flags and experiments',
-      flagsHint: 'Auto uses the PostHog value (in parentheses). Picking another forces it on this device only.',
+      flags: 'Feature flags',
+      flagsHint: 'Auto uses the PostHog value. On or Off forces it on this device only.',
       flagAuto: 'Auto',
+      flagOn: 'On',
+      flagOff: 'Off',
+      flagState: '(PostHog: {{remote}} → now: {{value}})',
+      flagInfo: {
+        developer: 'Shows the Developer section. In PostHog, only for your device ids.',
+        'hide-appearance': 'Hides the Appearance section in Settings and its welcome step.',
+        sync: 'Preview of the Sync section (Phase 4). Local only.',
+      },
       exported: 'Diagnostics exported',
     },
     report: {
@@ -378,6 +386,7 @@ export const en: typeof es = {
     about: {
       tagline: 'Save everything that inspires you.',
       version: 'Version {{version}}',
+      copyright: '© {{year}} lazymisu',
       madeBy: 'Made by',
       deviceId: 'Anonymous ID of this device',
       deviceIdHint: "It doesn't say who you are. Useful if you report a problem.",
@@ -465,18 +474,6 @@ export const en: typeof es = {
     look: {
       title: 'Make it yours',
       body: 'Pick the theme and accent color. You can change them anytime in Settings.',
-    },
-    practice: {
-      title: 'This is how you save',
-      body: 'Copy something —an image, a color, a link— and paste it here to see how it’s saved.',
-      zone: 'Paste here with {{keys}}',
-      zoneTouch: 'Tap to paste',
-      again: 'Try something else',
-      nothing: 'I didn’t find anything to save. Try something else.',
-      tips: 'You can also',
-      tipDrop: 'drop files',
-      tipAdd: 'write with {{keys}}',
-      tipHold: 'press and hold to reorder',
     },
   },
   errors: {

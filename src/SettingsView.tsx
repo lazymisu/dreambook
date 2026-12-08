@@ -1,4 +1,4 @@
-// Pantalla de Ajustes (⌘, / Ctrl+,). Ruta #ajustes/<sección>, así "atrás" la cierra.
+// Pantalla de Ajustes (⌘, / Ctrl+,). Ruta #settings/<sección>, así "atrás" la cierra.
 // En escritorio es un panel con barra lateral; en el celular, una lista que entra a cada sección.
 import { AnimatePresence, motion } from 'motion/react'
 import { useEffect, useRef, type ReactNode } from 'react'
@@ -39,8 +39,8 @@ interface Entry {
 export function Settings({ section, vault, onClose, onLeaveVault }: Props) {
   const sync = useFlag('sync')
   const developer = useIsDeveloper()
-  // Experimento: ¿hace falta la sección Apariencia? En "test" no se muestra (la bienvenida la mantiene).
-  const noAppearance = useFlag('ajustes-sin-apariencia') === 'test'
+  // Flag `hide-appearance`: sin la sección Apariencia (tampoco en la bienvenida).
+  const noAppearance = useFlag('hide-appearance')
   const { toast, show, hide } = useToast()
   const desktop = isDesktop()
   const panel = useRef<HTMLDivElement>(null)
@@ -61,9 +61,9 @@ export function Settings({ section, vault, onClose, onLeaveVault }: Props) {
   // En escritorio siempre hay una sección a la vista; en el celular, sin sección se ve la lista.
   const current: SectionId | undefined = known ?? (desktop ? 'general' : undefined)
 
-  useEffect(() => track('ajustes_abiertos'), [])
+  useEffect(() => track('settings_opened'), [])
   useEffect(() => {
-    if (current) track('ajustes_seccion', { section: current })
+    if (current) track('settings_section', { section: current })
   }, [current])
 
   // En escritorio cambiar de sección no suma pasos al historial: "atrás" cierra Ajustes de una vez.

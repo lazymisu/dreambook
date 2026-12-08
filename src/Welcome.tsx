@@ -1,9 +1,10 @@
 // Bienvenida guiada del primer arranque: deja todo listo paso a paso (carpeta, permisos, apariencia)
-// y termina en el primer tablero. Escritorio y web tienen pasos distintos. El progreso se guarda,
+// y termina con el aviso de estadísticas, al pie del último paso. Escritorio y web tienen pasos distintos. El progreso se guarda,
 // así que si se cierra la app retoma donde quedó.
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
 import { useEffect, useState, type ReactNode } from 'react'
 import { analyticsConfigured, track } from './analytics'
+import { useFlag } from './flags'
 import { t } from './i18n'
 import { IconBack } from './icons'
 import { ease } from './ItemCard'
@@ -14,7 +15,6 @@ import { CameraStep } from './welcome/CameraStep'
 import { Hello } from './welcome/Hello'
 import { InstallStep, installAvailable } from './welcome/InstallStep'
 import { Look } from './welcome/Look'
-import { PracticeStep } from './welcome/PracticeStep'
 import { StorageStep } from './welcome/StorageStep'
 import { bigButton } from './welcome/ui'
 import { VaultStep } from './welcome/VaultStep'
@@ -48,6 +48,7 @@ export function Welcome({ vault, onVault, onDone }: Props) {
   const [dir, setDir] = useState(1)
   // Quien ya tiene tableros (p. ej. al repetir la bienvenida) no va a "crear el primero".
   const [hasBoards, setHasBoards] = useState(false)
+  const hideAppearance = useFlag('hide-appearance')
 
   const steps: Step[] = [
     { id: 'hello', view: <Hello /> },
@@ -60,8 +61,8 @@ export function Welcome({ vault, onVault, onDone }: Props) {
           { id: 'storage', view: <StorageStep /> },
           ...(installAvailable() ? [{ id: 'install', view: <InstallStep />, optional: true }] : []),
         ]),
-    { id: 'look', view: <Look /> },
-    { id: 'practice', view: <PracticeStep />, optional: true },
+    // Flag `hide-appearance`: sin el paso de apariencia, igual que en Ajustes.
+    ...(hideAppearance ? [] : [{ id: 'look', view: <Look /> }]),
   ]
   const i = Math.min(index, steps.length - 1)
   const step = steps[i]
@@ -85,7 +86,7 @@ export function Welcome({ vault, onVault, onDone }: Props) {
   const finish = () => {
     updateSettings({ analyticsNoticeAt: getSettings().analyticsNoticeAt ?? Date.now() })
     finishWelcome()
-    track('bienvenida_completada', { count: steps.length })
+    track('welcome_completed', { count: steps.length })
     onDone()
   }
   const next = () => {

@@ -3,8 +3,8 @@
 const depth = () => ((history.state as { settings?: number } | null)?.settings ?? 0)
 const notify = () => dispatchEvent(new HashChangeEvent('hashchange'))
 
-export const settingsHash = (section?: string) => (section ? `#ajustes/${section}` : '#ajustes')
-export const isSettingsRoute = (route: string) => route === 'ajustes' || route.startsWith('ajustes/')
+export const settingsHash = (section?: string) => (section ? `#settings/${section}` : '#settings')
+export const isSettingsRoute = (route: string) => route === 'settings' || route.startsWith('settings/')
 
 /** Abre Ajustes (o cambia de sección). `replace` no suma un paso al historial. */
 export function openSettings(section?: string, replace = false) {
@@ -14,7 +14,7 @@ export function openSettings(section?: string, replace = false) {
   notify()
 }
 
-/** Cierra Ajustes; si se entró directo (recargando en #ajustes), vuelve a `fallback`. */
+/** Cierra Ajustes; si se entró directo (recargando en #settings), vuelve a `fallback`. */
 export function closeSettings(fallback = '') {
   const d = depth()
   if (d) return history.go(-d)

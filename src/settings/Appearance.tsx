@@ -3,10 +3,10 @@ import { t } from '../i18n'
 import { track } from '../analytics'
 import { ACCENTS, updateSettings, useSettings, type Settings, type Theme } from '../settings'
 
-/** Cambia un ajuste de apariencia y lo registra (sirve para el experimento ajustes-sin-apariencia). */
+/** Cambia un ajuste de apariencia y lo registra (sirve para medir el flag hide-appearance). */
 const change = (patch: Partial<Settings>) => {
   updateSettings(patch)
-  for (const [setting, value] of Object.entries(patch)) track('apariencia_cambiada', { setting, value: String(value) })
+  for (const [setting, value] of Object.entries(patch)) track('appearance_changed', { setting, value: String(value) })
 }
 import { Group, Row, SectionTitle, Segmented, Toggle } from './ui'
 

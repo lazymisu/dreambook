@@ -22,7 +22,7 @@ import { Toast, useToast } from './Toast'
 import type { Board, Draft, Item, ItemKind } from './types'
 import { useColumns } from './useColumns'
 
-type SaveSource = 'pegar' | 'subir' | 'soltar' | 'spotlight' | 'camara' | 'color'
+type SaveSource = 'paste' | 'upload' | 'drop' | 'spotlight' | 'camera' | 'color'
 
 type Panel = 'options' | 'rename' | 'delete' | 'move' | 'edit'
 
@@ -180,7 +180,7 @@ export function BoardView({ boardId, itemId }: { boardId: string; itemId?: strin
         // Un evento por tipo: cuántos y de dónde vinieron, nunca qué.
         const kinds = new Map<string, number>()
         for (const i of added) kinds.set(i.kind, (kinds.get(i.kind) ?? 0) + 1)
-        kinds.forEach((count, kind) => track('elemento_guardado', { kind, source, count }))
+        kinds.forEach((count, kind) => track('item_saved', { kind, source, count }))
         await refresh()
         setFilter('all')
         setFresh(new Set(added.map((i) => i.id)))
@@ -205,7 +205,7 @@ export function BoardView({ boardId, itemId }: { boardId: string; itemId?: strin
     const onPaste = (e: ClipboardEvent) => {
       if (overlay || isEditable(e.target) || !e.clipboardData) return
       e.preventDefault()
-      void save(draftsFromTransfer(e.clipboardData), 'pegar')
+      void save(draftsFromTransfer(e.clipboardData), 'paste')
     }
     addEventListener('paste', onPaste)
     return () => removeEventListener('paste', onPaste)
@@ -228,7 +228,7 @@ export function BoardView({ boardId, itemId }: { boardId: string; itemId?: strin
   const pasteFromClipboard = async () => {
     setPanel(undefined)
     try {
-      await save(await draftsFromClipboard(), 'pegar')
+      await save(await draftsFromClipboard(), 'paste')
     } catch {
       show({ text: t('board.clipboardDenied') })
     }
@@ -458,7 +458,7 @@ export function BoardView({ boardId, itemId }: { boardId: string; itemId?: strin
   const onFiles = (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = Array.from(e.target.files ?? [])
     e.target.value = ''
-    if (files.length) void save(files.map((f) => draftFromBlob(f, f.name)), 'subir')
+    if (files.length) void save(files.map((f) => draftFromBlob(f, f.name)), 'upload')
   }
 
   const count = items?.length ?? 0
@@ -479,7 +479,7 @@ export function BoardView({ boardId, itemId }: { boardId: string; itemId?: strin
         onDrop={(e) => {
           e.preventDefault()
           setDragging(false)
-          if (!internalDrag.current) void save(draftsFromTransfer(e.dataTransfer), 'soltar')
+          if (!internalDrag.current) void save(draftsFromTransfer(e.dataTransfer), 'drop')
         }}
         onContextMenu={(e) => {
           if ((e.target as HTMLElement).closest('article, input, textarea, header, nav, a, button')) return
@@ -590,7 +590,7 @@ export function BoardView({ boardId, itemId }: { boardId: string; itemId?: strin
           onCapture={(photo) => {
             setCamera(false)
             const stamp = new Date().toISOString().slice(0, 16).replace('T', ' ').replace(':', '.')
-            void save([draftFromBlob(photo, `${t('item.photo', { date: stamp })}.jpg`)], 'camara')
+            void save([draftFromBlob(photo, `${t('item.photo', { date: stamp })}.jpg`)], 'camera')
           }}
         />
 

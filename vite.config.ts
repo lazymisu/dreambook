@@ -33,7 +33,7 @@ export default defineConfig({
       VitePWA({
         registerType: 'autoUpdate',
         includeAssets: ['icon.svg'],
-        workbox: { globPatterns: ['**/*.{js,css,html,svg,png,woff2}'] },
+        workbox: { globPatterns: ['**/*.{js,css,html,svg,png,woff2}'], globIgnores: ['**/icon-mac-*.png'] },
         manifest: {
           name: 'Dreambook',
           short_name: 'Dreambook',
